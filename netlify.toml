@@ -1,0 +1,35 @@
+# Alternative to the Render static site: host only the web app on Netlify, with the three APIs on
+# Render (see render.yaml). Netlify proxies /api/<name>/* to them, so the browser sees one origin.
+# If Render added a suffix to a service name, put the real onrender.com URL here.
+[build]
+  base = "web"
+  command = "npm ci && npm run build"
+  publish = "dist"
+
+[[redirects]]
+  from = "/api/diary/*"
+  to = "https://bolofit-diary-api.onrender.com/api/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/workout/*"
+  to = "https://bolofit-workout-api.onrender.com/api/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/coach/*"
+  to = "https://bolofit-coach-api.onrender.com/api/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
