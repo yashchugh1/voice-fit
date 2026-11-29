@@ -71,7 +71,7 @@ test('moong dal chilla in the spellings speech-to-text produces', () => {
 });
 
 test('new everyday foods are understood', () => {
-  for (const [text, id] of [['ek uttapam', 'uttapam'], ['2 piece dhokla', 'dhokla'], ['tandoori chicken', 'tandoori-chicken'], ['ek katori kadhi', 'kadhi'], ['ek glass shikanji', 'nimbu-pani']]) {
+  for (const [text, id] of [['ek uttapam', 'uttapam'], ['2 piece dhokla', 'dhokla'], ['tandoori chicken', 'tandoori-chicken'], ['ek katori kadhi', 'kadhi'], ['ek glass shikanji', 'shikanji']]) {
     assert.equal(parseForSpellings(text, { hour: 13 }).items[0]?.foodId, id, text);
   }
 });

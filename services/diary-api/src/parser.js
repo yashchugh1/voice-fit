@@ -262,6 +262,16 @@ function parseExercise(text, tokens) {
  *   hour of day (0-23) picks the default meal; pending is a meal waiting for confirmation, so
  *   "no, one katori dal" can fix just that item
  */
+/** "pani puri", "nimbu pani", "water chestnut": a food whose own name contains a water word is a food, not a glass of water. */
+function namesWaterFood(text, tokens) {
+  const top = matchFoods(tokens)[0];
+  if (!top || top.score < 6) return false;
+  return top.food.aliases.some((a) => {
+    const n = normalise(a);
+    return n.split(' ').some((w) => WATER_WORDS.has(w)) && ` ${text} `.includes(` ${n} `);
+  });
+}
+
 export function parseUtterance(input, opts = {}) {
   const text = normalise(input);
   const tokens = text.split(' ').filter(Boolean);
@@ -287,7 +297,7 @@ export function parseUtterance(input, opts = {}) {
     const meal = MEALS.find(([, re]) => re.test(text))?.[0];
     return meal ? { intent: 'query_diary', meal } : { intent: 'query_diary' };
   }
-  if (WATER.test(text) && !NOT_WATER.test(text)) return parseWater(tokens);
+  if (WATER.test(text) && !NOT_WATER.test(text) && !namesWaterFood(text, tokens)) return parseWater(tokens);
 
   const ex = parseExercise(text, tokens);
   if (ex) return ex;

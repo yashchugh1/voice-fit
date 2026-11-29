@@ -16,14 +16,40 @@ export const llmConfigured = (env = process.env) => Boolean(env.LLM_API_KEY && e
 
 const latin = (s) => !/[ऀ-ॿ]/.test(s);
 // One line per food, with the nutrition of its default serving worked out by us, so advice quotes real numbers.
-const buildFoodTable = () => FOODS.map((f) => {
+const foodLine = (f) => {
   const unit = defaultUnit(f);
   const grams = toGrams(f, 1, unit);
   const n = nutrientsFor(f, grams);
   const names = f.aliases.filter(latin).slice(0, 3).join(', ');
   const contains = f.contains.length ? ` | contains: ${f.contains.join(', ')}` : '';
   return `${f.id} | ${f.name} | ${names} | ${f.nameHi} | units: ${Object.keys(f.servings).join(',')} | 1 ${unit} (${grams} g) = ${n.kcal} kcal, ${n.protein} g protein, ${n.carbs} g carbs, ${n.fat} g fat${contains}`;
-}).join('\n');
+};
+// The table has hundreds of foods, far too many to send with every request. The model always sees the everyday
+// "staple" foods and the user's own foods; any other food appears only when the sentence (or what the user said a
+// moment ago) mentions it.
+const buildFoodTable = () => FOODS.filter((f) => f.staple || f.custom).map(foodLine).join('\n');
+const words = (s) => String(s ?? '').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim();
+const GENERIC = new Set(['the', 'and', 'with', 'for', 'ate', 'had', 'eat', 'one', 'two', 'bowl', 'plate', 'glass', 'cup', 'piece', 'aur', 'ek', 'do', 'khaya', 'khayi', 'piya', 'liya', 'mein', 'में']);
+/** Foods outside the staple list that the user's words point at, best match first, as table lines. */
+const RAW_TALK = /\b(raw|uncooked|kaccha|kachcha|kacha|dry|flour|atta|maida|besan|sooji|suji|rava|rawa)\b|\b\d+\s*(?:g|gm|gms|gram|grams|ग्राम)\b|कच्चा|आटा|मैदा|बेसन|सूजी/i;
+export function moreFoods(text, history = [], limit = 40) {
+  const rawOk = RAW_TALK.test(String(text));
+  const said = ` ${words([text, ...(Array.isArray(history) ? history.filter((m) => m?.who === 'you').slice(-3).map((m) => m.text) : [])].join(' '))} `;
+  const tokens = new Set(said.split(' ').filter((w) => w.length > 2 && !GENERIC.has(w)));
+  const scored = [];
+  for (const f of FOODS) {
+    if (f.staple || f.custom || (f.raw && !rawOk)) continue;
+    let score = 0;
+    for (const a of f.aliases) {
+      const al = words(a);
+      if (!al) continue;
+      if (said.includes(` ${al} `)) score = Math.max(score, 10 + al.split(' ').length);
+      else for (const t of al.split(' ')) if (tokens.has(t)) score = Math.max(score, 1);
+    }
+    if (score) scored.push([score, f]);
+  }
+  return scored.sort((x, y) => y[0] - x[0]).slice(0, limit).map(([, f]) => foodLine(f));
+}
 let tableCache = { version: -1, text: '' };
 /** The food table as the model sees it; rebuilt when a custom food is added or removed. */
 const foodTable = () => {
@@ -33,7 +59,7 @@ const foodTable = () => {
 
 // The fixed text (instructions and the food table) comes first and everything that changes per request comes last,
 // so the provider can reuse its cached processing of the long fixed part and answer faster.
-function systemPrompt(pending, defaultMeal, context, script, notes, earlier) {
+function systemPrompt(pending, defaultMeal, context, script, notes, earlier, more = []) {
   return `You are the understanding layer of a voice food and fitness diary used in India. The user speaks Hindi (often written in Devanagari), Hinglish or English. Convert ONE sentence into JSON. Reply with JSON only.
 
 Food table (id | name | english/hinglish aliases | hindi | units, the first is the default | nutrition of one default serving, and what it contains if dairy/egg/chicken/fish):
@@ -77,7 +103,7 @@ Rules:
 This message (everything above is fixed text; only what follows changes between requests):
 - The user's message is written in ${script} script. Default meal if none is named: "${defaultMeal}".
 
-${context ? `Today so far: ${context}\n\n` : ''}${notes?.length ? `What the user told you to remember (always respect it): ${notes.join('; ')}\n\n` : ''}${earlier ? `Earlier chats (before the user cleared the screen; use them as background, do not repeat them):\n${earlier}\n\n` : ''}`;
+${more.length ? `More foods from the table that match what was said (same columns as above):\n${more.join('\n')}\n\n` : ''}${context ? `Today so far: ${context}\n\n` : ''}${notes?.length ? `What the user told you to remember (always respect it): ${notes.join('; ')}\n\n` : ''}${earlier ? `Earlier chats (before the user cleared the screen; use them as background, do not repeat them):\n${earlier}\n\n` : ''}`;
 }
 
 /** Messages from earlier chats as a short transcript (about 1,500 characters at most, newest kept). */
@@ -110,7 +136,7 @@ async function askModel(text, pending, { env, fetchImpl, hour, history, context,
     body: JSON.stringify({
       model: env.LLM_MODEL,
       messages: [
-        { role: 'system', content: systemPrompt(pending, mealForHour(hour ?? new Date().getHours()), context, /[\u0900-\u097f]/.test(text) ? 'Devanagari' : 'Latin', notes, earlierText(earlier)) },
+        { role: 'system', content: systemPrompt(pending, mealForHour(hour ?? new Date().getHours()), context, /[\u0900-\u097f]/.test(text) ? 'Devanagari' : 'Latin', notes, earlierText(earlier), moreFoods(text, history)) },
         ...recentChat(history),
         ...(correction ? [{ role: 'system', content: correction }] : []),
         // English coach mode: the user chose English, so the reply is plain English whatever the script.

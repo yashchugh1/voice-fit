@@ -66,9 +66,9 @@ test('an invented food id is dropped; with nothing left it falls back to the rul
 });
 
 test('foods the model could not match are kept as unresolved so the app asks again', async () => {
-  answer = { intent: 'log_food', items: [{ foodId: 'roti', qty: 1, unit: 'piece' }], unmatched: ['sushi'] };
-  const r = await parse('ek roti aur sushi');
-  assert.deepEqual(r.items.map((i) => [i.foodId, i.raw]), [['roti', 'Roti / Chapati'], [null, 'sushi']]);
+  answer = { intent: 'log_food', items: [{ foodId: 'roti', qty: 1, unit: 'piece' }], unmatched: ['moussaka'] };
+  const r = await parse('ek roti aur moussaka');
+  assert.deepEqual(r.items.map((i) => [i.foodId, i.raw]), [['roti', 'Roti / Chapati'], [null, 'moussaka']]);
 });
 
 test('bad units and wild quantities are repaired or rejected', async () => {
@@ -119,9 +119,9 @@ test('without a "no", a new meal replaces the pending one instead of merging', a
 });
 
 test('a food listed as unmatched after it was already mapped is not asked about again', async () => {
-  answer = { intent: 'log_food', items: [{ foodId: 'dal', qty: 200, unit: 'g' }], unmatched: ['मूंग दाल', 'sushi'] };
-  const r = await parse('ek moong dal 200 gram aur sushi');
-  assert.deepEqual(r.items.map((i) => [i.foodId, i.raw]), [['dal', 'Dal (tadka)'], [null, 'sushi']]);
+  answer = { intent: 'log_food', items: [{ foodId: 'moong-dal', qty: 200, unit: 'g' }], unmatched: ['मूंग दाल', 'moussaka'] };
+  const r = await parse('ek moong dal 200 gram aur moussaka');
+  assert.deepEqual(r.items.map((i) => [i.foodId, i.raw]), [['moong-dal', 'Moong Dal (cooked)'], [null, 'moussaka']]);
 });
 
 test('query_diary: the model only routes the question; the app answers it from the log', async () => {
