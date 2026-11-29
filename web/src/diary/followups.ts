@@ -29,25 +29,42 @@ const LOTS = /zyada|jyada|bahut|more|extra|large|big|full|lots|ज़्या�
 const WITH_GHEE = /ghee|घी|haan|\bha\b|yes|yeah|with|saath|साथ|thod[aei]|little|zyada|jyada|butter|oil|\btel\b|हाँ|हां|हा\b|तेल/i;
 const NO_GHEE = /nahi|nahin|\bno\b|bina|without|dry|sukh[ia]|plain|नहीं|नही|बिना|सूख/i;
 
-// Same meal words as the diary parser, so "raat ko 2 roti" is not asked again.
+// Same meal words as the diary parser, plus the spellings speech-to-text produces ("ब्रेक फास्ट", "brekfast").
+// Checked in this order: "शाम के नाश्ते" (an evening snack) and "morning snack" are snacks, not breakfast.
 const MEAL_WORDS: [Meal, RegExp][] = [
-  ['breakfast', /\b(breakfast|nashta|nashte|naashta|naashte|nasta|subah|morning)\b|नाश्ता|नाश्ते|नास्ता|ब्रेकफ़ास्ट|ब्रेकफास्ट|सुबह/i],
-  ['lunch', /\b(lunch|dopahar|afternoon)\b|लंच|दोपहर/i],
+  ['snacks', /\b(snack|snacks|snaks|shaam|evening|tea ?time)\b|स्नै?क्स?|स्नेक्स?|शाम/i],
   ['dinner', /\b(dinner|raat|supper|night)\b|डिनर|रात/i],
-  ['snacks', /\b(snack|snacks|shaam|evening)\b|स्नैक|शाम/i],
+  ['lunch', /\b(lunch|dopahar|afternoon)\b|लंच|दोपहर/i],
+  ['breakfast', /\b(brek?\s?fast|break\s?fast|brekky|nashta|nashte|naashta|naashte|nasta|subah|morning)\b|नाश्ता|नाश्ते|नास्ता|ब्रेक\s?फ़?ास्ट|ब्रेकफस्ट|ब्रेकफर्स्ट|सुबह/i],
 ];
-/** The meal named in a sentence or an answer ("lunch", "raat ko", "1" = breakfast), or null. */
+/** The meal named in a sentence ("lunch", "raat ko", "नाश्ते में"), or null. Words only: "4" is not a meal here. */
+export function mealIn(text: string): Meal | null {
+  return MEAL_WORDS.find(([, re]) => re.test(text))?.[0] ?? null;
+}
+/** The meal named in a sentence or an answer ("lunch", "raat ko", or a bare "1" = breakfast), or null. */
 export function readMeal(text: string): Meal | null {
-  const hit = MEAL_WORDS.find(([, re]) => re.test(text));
-  if (hit) return hit[0];
+  const hit = mealIn(text);
+  if (hit) return hit;
   const n = /^\s*([1-4])\s*[.!]?\s*$/.exec(text); // only a bare "4" is an option number; "4 parathe" is not
   return n ? (['breakfast', 'lunch', 'snacks', 'dinner'] as Meal[])[Number(n[1]) - 1] : null;
+}
+
+/** "breakfast mein add karde" with no food in it: the meal is named, the food comes next. */
+const ADDISH = /(?:^|\s)(?:add|jod|jodo|daal|dal do|dalo|log|likh|likho|karde|kar do|kar de|karo|rakho|एड|ऐड|जोड़|डाल|लिख|कर दे|कर दो|करदे|करो)/i;
+export function isMealOnly(text: string): boolean {
+  const words = text.trim().split(/\s+/);
+  return words.length <= 7 && !/\d|\?/.test(text) && mealIn(text) !== null && ADDISH.test(text.toLowerCase());
+}
+
+export function mealNotedText(meal: Meal, lang: Lang): string {
+  const hi: Record<Meal, string> = { breakfast: 'नाश्ते', lunch: 'दोपहर के खाने', dinner: 'रात के खाने', snacks: 'स्नैक्स' };
+  return t3(lang, `Okay, ${meal}. What did you have?`, `Theek hai, ${meal}. Kya khaya?`, `ठीक है, ${hi[meal]} में। क्या खाया?`);
 }
 
 const norm = (s: string) => s.toLowerCase().replace(/[.,!?।"'()/]/g, ' ').replace(/\s+/g, ' ').trim();
 
 /** Which questions to ask for this meal, most useful first. Empty means just confirm. */
-export function plan(p: FoodPending, text: string, rotiGhee?: GheePref): Step[] {
+export function plan(p: FoodPending, text: string, rotiGhee?: GheePref, recentMeal?: Meal | null): Step[] {
   const steps: Step[] = [];
   p.items.forEach((i, idx) => {
     if (i.foodId && !i.confident && (i.alternatives?.length ?? 0) >= 2) steps.push({ kind: 'choice', idx });
@@ -56,7 +73,8 @@ export function plan(p: FoodPending, text: string, rotiGhee?: GheePref): Step[] 
   if (unsaid.length) steps.push({ kind: 'amount', idx: unsaid });
   const rotis = p.items.some((i) => i.foodId === 'roti');
   if (!rotiGhee && rotis && !p.items.some((i) => i.foodId === 'ghee') && !GHEE_SAID.test(text)) steps.push({ kind: 'ghee' });
-  const meal: Step[] = readMeal(text) ? [] : [{ kind: 'meal' }];
+  // Asked only when no meal was named in this sentence or a moment ago ("breakfast mein add karde", then the food).
+  const meal: Step[] = readMeal(text) || recentMeal ? [] : [{ kind: 'meal' }];
   return [...meal, ...steps.slice(0, MAX_STEPS)];
 }
 
@@ -75,6 +93,8 @@ function howMuchHint(i: ParsedItem, lang: Lang): string {
     katori: ['one bowl or half a bowl', 'ek katori ya aadhi katori', 'एक कटोरी या आधी कटोरी'],
     plate: ['a full plate or half', 'poori plate ya aadhi', 'पूरी प्लेट या आधी'],
     glass: ['one glass or half', 'ek glass ya aadha', 'एक गिलास या आधा'],
+    handful: ['a handful, or say the grams', 'ek mutthi ya gram mein', 'एक मुट्ठी या ग्राम में'],
+    scoop: ['one scoop, or say the grams', 'ek scoop ya gram mein', 'एक स्कूप या ग्राम में'],
   };
   const x = w[unit] ?? ['one serving or half', 'ek ya aadha', 'एक या आधा'];
   return t3(lang, `For example ${x[0]}.`, `Jaise ${x[1]}.`, `जैसे ${x[2]}।`);

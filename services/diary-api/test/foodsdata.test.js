@@ -82,3 +82,17 @@ test('a food with "pani" in its name is a food, not water', async () => {
   assert.equal(parseUtterance('ek glass paani piya', { hour: 13 }).intent, 'log_water');
   assert.equal(parseUtterance('500 ml water', { hour: 13 }).intent, 'log_water');
 });
+
+test('soya chunks means the dry chunks, not the curry', async () => {
+  const { parseUtterance } = await import('../src/parser.js');
+  const one = (t) => parseUtterance(t, { hour: 9 }).items?.[0];
+  assert.equal(one('soya chunks').foodId, 'soya-chunks');
+  const fifty = one('50 gram soya chunks');
+  assert.equal(fifty.foodId, 'soya-chunks');
+  assert.equal(fifty.kcal, 173); // 50 g dry: about 26 g protein, not a bowl of curry
+  assert.ok(fifty.protein > 25);
+  assert.equal(one('soya chunks ki sabzi').foodId, 'soya-chunks-curry');
+  assert.equal(one('ek katori soya chunks sabzi').foodId, 'soya-chunks-curry');
+  assert.equal(one('boiled soya chunks').foodId, 'soya-chunks-boiled');
+  assert.equal(one('सोया चंक्स').foodId, 'soya-chunks');
+});
