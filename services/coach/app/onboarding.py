@@ -38,8 +38,8 @@ QUESTIONS = {
         "How active are you day to day? 1: Sedentary, desk job and little exercise. "
         "2: Lightly active, light exercise or walks 1 to 3 days a week. "
         "3: Active, exercise 3 to 5 days a week. 4: Very active, hard training or a physical job 6 to 7 days a week."),
-    "goal_weight_kg": ("Aap kitne kilo tak pahunchna chahte hain? Yaani aapka target weight kya hai? Pata nahi to boliye, aap hi calculate karo.",
-                       "What weight do you want to reach? Say it in kilos, or say: calculate it for me."),
+    "goal_weight_kg": ("Aapka target weight kya hai? Ya main calculate karke bataun?",
+                       "What's your target weight? Or shall I calculate it for you?"),
 }
 
 RETRY = {
@@ -81,7 +81,8 @@ SHORT = {
     "weight_kg": ("Abhi weight kitne kilo hai?", "And your weight in kilos?"),
     "goal_type": ("Goal kya hai? Weight loss, muscle gain, recomposition, ya maintain?",
                   "Your goal? Weight loss, muscle gain, recomposition, or maintain?"),
-    "goal_weight_kg": ("Kitne kilo tak pahunchna hai?", "What weight do you want to reach?"),
+    "goal_weight_kg": ("Aapka target weight kya hai? Ya main calculate karke bataun?",
+                       "What's your target weight? Or shall I calculate it for you?"),
     "activity": ("Aap kitne active hain? Sedentary, light, active, ya very active?",
                  "How active are you? Sedentary, light, active, or very active?"),
 }
@@ -353,6 +354,6 @@ def step(step_name: str | None, answer: str, profile: dict | None, lang_hint: st
         if no:
             return ask("fix", pick(lang, "Koi baat nahi. Kya galat hai: umar, height, weight, goal, target weight ya activity?",
                                    "No problem. What's wrong: age, height, weight, goal, target weight or activity?"))
-        return ask(step_name, pick(lang, "Haan ya nahi boliye. ", "Please say yes or no. ") + _summary(p, lang))
+        return ask(step_name, pick(lang, "Bas itna bata dijiye, kya yeh sab sahi hai? ", "Just let me know, is this all correct? ") + _summary(p, lang))
 
     return ask("age", pick(lang, *QUESTIONS["age"]))

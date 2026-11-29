@@ -1,6 +1,7 @@
 // Voice layer: speech in (browser recognition, or Sarvam when its key is set) and speech
 // out (Sarvam TTS when its key is set, else the device's Hindi voice).
 import { getVolume, onVolumeChange } from '../shared/volume';
+import { isEcho, LiveMic } from './live';
 import type { Command } from '../events';
 import { toCommand } from './commands';
 import { speakable, type NumberStyle } from './speakable';
@@ -49,11 +50,6 @@ export type VoiceState = 'idle' | 'listening' | 'speaking';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const Recognition: any = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-const SPEECH_PEAK = 18; // mic level (0-128) that counts as speaking
-const MIN_LOUD_FRAMES = 2; // about 0.2 s above that level; less is a click or a cough, not a word like "haan"
-const END_SILENCE_MS = 800; // was 1.2 s: most of the felt lag was this wait
-const NO_SPEECH_MS = 6000;
-const MAX_RECORD_MS = 12000;
 
 const GOOD_VOICE = /google|lekha|kajal|neerja|swara|rishi|veena|aditi|raveena/i;
 
@@ -63,7 +59,6 @@ const PACE_KEY = 'bolo.sarvamPace';
 const NUMBERS_KEY = 'bolo.numbers';
 const ENGINE_KEY = 'bolo.listenEngine';
 export type ListenEngine = 'browser' | 'sarvam';
-const MIC_IDLE_MS = 20000; // keep the mic open this long between turns, so the first word is never cut off
 const MAX_CLIPS = 4; // a long reply is cut into at most this many sentences-groups, made in parallel
 const START_TIMEOUT_MS = 1500;
 // On-device voices first: a remote one (like "Google हिन्दी") needs its server and fails silently without it.
@@ -79,27 +74,6 @@ function candidateVoices(prefixes: string[]): SpeechSynthesisVoice[] {
   return [];
 }
 
-/** Decode a recording and re-encode it as 16 kHz mono 16-bit WAV, a format Sarvam is known to accept. */
-async function blobToWav(blob: Blob): Promise<ArrayBuffer> {
-  const ctx = new AudioContext();
-  const decoded = await ctx.decodeAudioData(await blob.arrayBuffer());
-  void ctx.close();
-  const rate = 16000;
-  const offline = new OfflineAudioContext(1, Math.ceil(decoded.duration * rate), rate);
-  const src = offline.createBufferSource();
-  src.buffer = decoded;
-  src.connect(offline.destination);
-  src.start();
-  const pcm = (await offline.startRendering()).getChannelData(0);
-  const out = new DataView(new ArrayBuffer(44 + pcm.length * 2));
-  const tag = (o: number, t: string) => [...t].forEach((c, i) => out.setUint8(o + i, c.charCodeAt(0)));
-  tag(0, 'RIFF'); out.setUint32(4, 36 + pcm.length * 2, true); tag(8, 'WAVE'); tag(12, 'fmt ');
-  out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true);
-  out.setUint32(24, rate, true); out.setUint32(28, rate * 2, true); out.setUint16(32, 2, true); out.setUint16(34, 16, true);
-  tag(36, 'data'); out.setUint32(40, pcm.length * 2, true);
-  pcm.forEach((v, i) => out.setInt16(44 + i * 2, Math.max(-1, Math.min(1, v)) * 0x7fff, true));
-  return out.buffer;
-}
 
 class VoiceImpl implements Voice {
   private rec: any = null;
@@ -114,8 +88,6 @@ class VoiceImpl implements Voice {
   // and it answers in ~0.3 s) or the browser's own recognition (streams while you talk, but misses words and
   // drops out). Without a Sarvam key the browser is used whatever this says.
   private engine: ListenEngine = 'sarvam';
-  private micStream: MediaStream | null = null;
-  private micTimer: ReturnType<typeof setTimeout> | undefined;
   private numbers: NumberStyle = 'en'; // how numbers are spoken: English words (Hinglish habit) or Hindi
   private pace = 1.2; // Sarvam speaking speed; 1 is Sarvam's default and sounded slow
   private audio: HTMLAudioElement | null = null; // the clip playing now
@@ -124,6 +96,11 @@ class VoiceImpl implements Voice {
   private utterance: SpeechSynthesisUtterance | null = null;
   private sarvam = false;
   private recorder: MediaRecorder | null = null;
+  // Always-on listening (Sarvam): the mic stays open between turns and while the coach talks.
+  private live: LiveMic | null = null;
+  private armed = false; // deliver the next thing the user says (off while a reply is being worked out)
+  private lastSpoken = ''; // what the coach said last, to spot its own voice coming back through the mic
+  private ducked = false;
   private commandCb: (cmd: Command, raw: string) => void = () => {};
   private utteranceCb: (text: string) => void = () => {};
   private errorCb: (msg: string) => void = () => {};
@@ -185,7 +162,7 @@ class VoiceImpl implements Voice {
   isSpeaking() { return this.speaking; }
 
   private emit() {
-    this.stateCb(this.speaking ? 'speaking' : this.wantListening ? 'listening' : 'idle');
+    this.stateCb(this.speaking ? 'speaking' : this.wantListening || this.live ? 'listening' : 'idle');
   }
 
   private heard(text: string) {
@@ -214,30 +191,67 @@ class VoiceImpl implements Voice {
     this.wantListening = true;
     this.emit();
     const useSarvam = this.sarvam && mode === 'conversation' && (this.engine === 'sarvam' || !Recognition);
-    if (useSarvam) void this.recordForSarvam();
+    if (useSarvam) void this.startLive();
     else this.startRecognition();
   }
 
+  /** Hands-free: keep listening until stopListening(), also while the coach talks. */
+  private async startLive() {
+    this.armed = true;
+    if (this.live?.running) return;
+    const live = new LiveMic({
+      coachSpeaking: () => this.speaking,
+      onSpeechStart: () => { if (this.armed && this.speaking) this.duck(true); },
+      onSpeechDropped: () => this.duck(false),
+      onUtterance: (wav) => void this.liveUtterance(wav),
+    });
+    this.live = live;
+    try {
+      await live.start();
+    } catch {
+      this.live = null;
+      this.armed = false;
+      this.wantListening = false;
+      this.emit();
+      this.errorCb('Microphone permission denied.');
+    }
+  }
+
+  /** While the user talks over the coach, the coach gets quieter until we know it was really them. */
+  private duck(on: boolean) {
+    this.ducked = on;
+    if (this.audio) this.audio.volume = getVolume() * (on ? 0.25 : 1);
+  }
+
+  private async liveUtterance(wav: ArrayBuffer) {
+    if (!this.armed) { this.duck(false); return; }
+    let text = '';
+    try {
+      const r = await fetch(`/api/diary/stt?lang=${this.lang}`, { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: wav });
+      const body = await r.json();
+      if (!r.ok) throw new Error(body.error ?? 'stt failed');
+      text = String(body.text ?? '').trim();
+    } catch (err) {
+      this.duck(false);
+      this.errorCb(`Sarvam speech-to-text failed: ${(err as Error).message}`);
+      return;
+    }
+    const recent = this.speaking || Date.now() - this.lastSpokeAt < 1500;
+    if (!this.armed || !text || (recent && isEcho(text, this.lastSpoken))) { this.duck(false); return; }
+    if (this.speaking) this.stopSpeaking(); // the user talked over the coach: they win
+    this.duck(false);
+    this.armed = false; // one answer at a time; the caller re-arms after replying
+    this.utteranceCb(text);
+  }
+
   stopListening() {
+    this.armed = false;
+    this.live?.stop();
+    this.live = null;
     this.wantListening = false;
     try { this.rec?.stop(); } catch { /* already stopped */ }
     if (this.recorder?.state === 'recording') this.recorder.stop();
-    this.releaseMic();
     this.emit();
-  }
-
-  /** One microphone stream reused across turns (opening it takes a moment and clipped the first word). */
-  private async getMic(): Promise<MediaStream> {
-    clearTimeout(this.micTimer);
-    if (this.micStream?.active) return this.micStream;
-    this.micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
-    return this.micStream;
-  }
-
-  private releaseMic() {
-    clearTimeout(this.micTimer);
-    this.micStream?.getTracks().forEach((t) => t.stop());
-    this.micStream = null;
   }
 
   private startRecognition() {
@@ -279,69 +293,13 @@ class VoiceImpl implements Voice {
     try { rec.start(); } catch { /* already started */ }
   }
 
-  /**
-   * Record until the user stops talking, then send WAV to Sarvam. Stops 1.2 s after speech ends,
-   * after 12 s at most, or after 6 s of silence with nothing said.
-   */
-  private async recordForSarvam() {
-    try {
-      const stream = await this.getMic();
-      const chunks: Blob[] = [];
-      const recorder = new MediaRecorder(stream);
-      this.recorder = recorder;
-      recorder.ondataavailable = (e) => chunks.push(e.data);
-
-      // Watch the microphone level to know when the user has finished.
-      const ctx = new AudioContext();
-      const analyser = ctx.createAnalyser();
-      analyser.fftSize = 1024;
-      ctx.createMediaStreamSource(stream).connect(analyser);
-      const buf = new Uint8Array(analyser.fftSize);
-      const began = Date.now();
-      let lastSpeech = 0;
-      let loud = 0; // how many 0.1 s checks had speech-level sound
-      const watch = setInterval(() => {
-        analyser.getByteTimeDomainData(buf);
-        let peak = 0;
-        for (const b of buf) peak = Math.max(peak, Math.abs(b - 128));
-        const now = Date.now();
-        if (peak > SPEECH_PEAK) { lastSpeech = now; loud++; }
-        const silentFor = now - (lastSpeech || began);
-        const stop = lastSpeech ? silentFor > END_SILENCE_MS : silentFor > NO_SPEECH_MS;
-        if (stop || now - began > MAX_RECORD_MS) recorder.state === 'recording' && recorder.stop();
-      }, 100);
-
-      recorder.onstop = async () => {
-        clearInterval(watch);
-        this.micTimer = setTimeout(() => this.releaseMic(), MIC_IDLE_MS); // closed if nobody speaks again soon
-        void ctx.close();
-        this.wantListening = false;
-        this.emit();
-        // A click or a cough is not speech: do not send it to speech-to-text, which would invent words for it.
-        if (loud < MIN_LOUD_FRAMES) { this.endedCb(); return; }
-        try {
-          const wav = await blobToWav(new Blob(chunks, { type: recorder.mimeType }));
-          const r = await fetch(`/api/diary/stt?lang=${this.lang}`, { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: wav });
-          const body = await r.json();
-          if (!r.ok) throw new Error(body.error ?? 'stt failed');
-          this.heard(body.text ?? '');
-        } catch (err) {
-          this.errorCb(`Sarvam speech-to-text failed: ${(err as Error).message}`);
-        }
-      };
-      recorder.start();
-    } catch {
-      this.wantListening = false;
-      this.emit();
-      this.errorCb('Microphone permission denied.');
-    }
-  }
-
   async say(text: string, onStart?: () => void): Promise<void> {
     const resume = this.wantListening && this.mode === 'command';
     try { this.rec?.abort(); } catch { /* not running */ } // do not hear ourselves
     const gen = ++this.speakGen;
     this.speaking = true;
+    this.lastSpoken = text;
+    if (this.live) this.armed = true; // hands-free: the user can talk over this
     this.emit();
     let started = false;
     const begin = () => { if (!started) { started = true; onStart?.(); } };
@@ -432,7 +390,7 @@ class VoiceImpl implements Voice {
         continue;
       }
       const audio = new Audio(`data:audio/wav;base64,${clip}`);
-      audio.volume = getVolume();
+      audio.volume = getVolume() * (this.ducked ? 0.25 : 1);
       this.audio = audio;
       begin();
       try { await this.play(audio); } catch { /* skip a clip that will not play */ }

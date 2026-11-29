@@ -29,12 +29,13 @@ def test_parse_age_rejects(text):
     ("5'9", 175), ("5'9\"", 175), ("paanch foot nau inch", 175), ("पांच फुट नौ इंच", 175), ("5 फुट 6 इंच", 168),
     ("5.9", 175), ("5 9", 175), ("6 feet", 183), ("1.75 meter", 175), ("5.5 feet", 168), ("five foot ten", 178),
     ("saade paanch foot", 168), ("साढ़े पांच फुट", 168), ("paune chhe foot", 175),
+    ("my height is 5 foot 7 inches", 170), ("five foot seven inches", 170), ("67 inches", 170),
 ])
 def test_parse_height(text, expected):
     assert numparse.parse_height(text) == expected
 
 
-@pytest.mark.parametrize("text", ["", "lamba hoon", "9 foot", "300 cm"])
+@pytest.mark.parametrize("text", ["", "lamba hoon", "9 foot", "300 cm", "7 inches", "seven inches"])
 def test_parse_height_rejects(text):
     assert numparse.parse_height(text) is None
 

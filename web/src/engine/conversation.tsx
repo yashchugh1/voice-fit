@@ -10,7 +10,7 @@ import { askAgainText, bodyFatSavedText, confirmText, estimateOfferText, foodSki
 import { coachApi, localISO, type CoachMeal } from '../coach/api';
 import { coachProfile, getProfile, goalsFrom, setProfile, useProfile, type Activity, type GoalType, type Targets } from '../shared/profile';
 import { voice, type VoiceState } from '../voice';
-import { CALC_GOAL, suggestGoalWeight } from '../shared/healthyWeight';
+import { suggestGoalWeight, wantsCalc } from '../shared/healthyWeight';
 import { bodyFatOf } from '../shared/bodyFat';
 
 export type Who = 'you' | 'coach';
@@ -67,6 +67,8 @@ interface ConversationValue {
   caps: { sarvam: boolean; recognition: boolean } | null;
   toggleMic: () => void;
   stopAll: () => void;
+  /** Workout tab: the coach's mic and voice pause (the workout has its own). Leaving it turns listening back on. */
+  pauseVoice: (paused: boolean) => void;
   send: (text: string) => void;
   clearChat: () => Promise<void>;
   chatId: number;
@@ -123,6 +125,10 @@ export function ConversationProvider({ children, fresh = false }: { children: Re
   const notesRef = useRef<string[]>([]); notesRef.current = notes;
   const onboardRef = useRef(onboard); onboardRef.current = onboard;
   const idleRounds = useRef(0);
+  // Always listening: the mic is on unless the user turned it off (mutedRef) or the workout tab has it.
+  const mutedRef = useRef(false);
+  const pausedRef = useRef(false);
+  const liveSince = useRef(0);
   // A food the AI estimated, waiting for "haan" / "nahi".
   const pendingFoodRef = useRef<{ def: FoodEstimate; text: string } | null>(null);
   // A mixed dish ("Italian salad") waiting for what is in it, before it is estimated.
@@ -178,13 +184,20 @@ export function ConversationProvider({ children, fresh = false }: { children: Re
   const applyTargets = useCallback(async (t: Targets, weightKg: number) => {
     setProfile({ targets: t });
     try { await diaryApi.setGoals(goalsFrom(t, weightKg)); await refreshDiary(); } catch { /* diary offline: goals sync next time */ }
+    // The weight given in setup or Profile is today's weigh-in, so the weight chart ends where the user is.
+    if (weightKg >= 25 && weightKg <= 250) diaryApi.addWeight(today(), weightKg).catch(() => {});
   }, [refreshDiary]);
 
   // ------------------------------------------------------------ onboarding
+  /** Said once, before the first setup question. */
+  const WELCOME = {
+    en: 'Welcome to Bolo Fit! All your fitness needs, served by voice.',
+    hi: 'Bolo Fit mein aapka swagat hai! Fitness ki har zaroorat, bas bol ke.',
+  };
   async function onboardTurn(step: string | null, answer: string) {
     const o = onboardRef.current;
     // Goal weight: "calculate it for me" becomes a healthy target from the answers so far.
-    if (step === 'goal_weight_kg' && CALC_GOAL.test(answer) && o.answers.height_cm && o.answers.weight_kg) {
+    if (step === 'goal_weight_kg' && wantsCalc(answer) && o.answers.height_cm && o.answers.weight_kg) {
       answer = `${suggestGoalWeight({ age: Number(o.answers.age ?? 30), height_cm: Number(o.answers.height_cm), weight_kg: Number(o.answers.weight_kg) }).kg} kg`;
     }
     const lang = getProfile().lang;
@@ -198,12 +211,13 @@ export function ConversationProvider({ children, fresh = false }: { children: Re
         setOnboard({ active: true, step: 'done', answers, from: o.from, targets: r.targets, result: r.text });
         setProfile({ age: Number(answers.age), height_cm: Number(answers.height_cm), weight_kg: Number(answers.weight_kg), goal_weight_kg: Number(answers.goal_weight_kg), goal_type: answers.goal_type as GoalType, activity: answers.activity as Activity });
         if (r.targets) await applyTargets(r.targets, Number(answers.weight_kg));
-        setHandsFree(false);
-        await reply(r.text, r.speak, 'setup');
+        await reply(r.text, r.speak, 'setup'); // still listening: talking now closes the reveal and logs
         return;
       }
       setOnboard({ active: true, step: r.step, answers: r.profile, from: o.from });
-      await reply(r.text, r.speak, 'setup');
+      // The first question starts with a welcome (spoken; the card shows it as its own line).
+      const first = step === null ? `${WELCOME[lang === 'en' ? 'en' : 'hi']} ` : '';
+      await reply(r.text, first ? first + (r.speak ?? r.text) : r.speak, 'setup');
     } catch (e) {
       setHandsFree(false);
       setError(offlineMessage(e));
@@ -222,6 +236,7 @@ export function ConversationProvider({ children, fresh = false }: { children: Re
 
   const openSetup = () => {
     voice.stopSpeaking();
+    voice.stopListening(); // the language screen is answered with a tap
     setPending(null);
     setError('');
     setHandsFree(false);
@@ -247,9 +262,9 @@ export function ConversationProvider({ children, fresh = false }: { children: Re
 
   const cancelOnboarding = () => {
     setOnboard({ active: false, step: null, answers: {} });
-    setHandsFree(false);
-    voice.stopListening();
     voice.stopSpeaking();
+    onboardRef.current = { active: false, step: null, answers: {} };
+    goLive(); // setup skipped: the mic stays on for logging
   };
 
   // ------------------------------------------------------------ the main path
@@ -502,6 +517,36 @@ export function ConversationProvider({ children, fresh = false }: { children: Re
     return () => voice.stopListening();
   }, []);
 
+  /** Turn hands-free listening on, unless the user muted it, the workout has the mic, or setup wants a tap. */
+  function goLive() {
+    if (mutedRef.current || pausedRef.current || onboardRef.current.step === 'lang') return;
+    // Browsers only allow the audio we need after the user has tapped the page once.
+    const ua = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation;
+    if (ua && !ua.hasBeenActive) return;
+    if (handsFreeRef.current && voice.getEngine() === 'sarvam') { voice.startListening('conversation'); return; }
+    setError(''); setNotice('');
+    idleRounds.current = 0;
+    liveSince.current = Date.now();
+    setHandsFree(true);
+    if (!voice.isSpeaking()) voice.startListening('conversation');
+  }
+  const goLiveRef = useRef(goLive); goLiveRef.current = goLive;
+
+  // The first tap anywhere on the page turns listening on (and again after an error turned it off).
+  useEffect(() => {
+    const onGesture = () => { if (!handsFreeRef.current) setTimeout(() => goLiveRef.current(), 0); };
+    window.addEventListener('pointerdown', onGesture);
+    window.addEventListener('keydown', onGesture);
+    return () => { window.removeEventListener('pointerdown', onGesture); window.removeEventListener('keydown', onGesture); };
+  }, []);
+
+  const pauseVoice = useCallback((paused: boolean) => {
+    if (paused === pausedRef.current) return;
+    pausedRef.current = paused;
+    if (paused) { setHandsFree(false); voice.stopListening(); voice.stopSpeaking(); }
+    else goLiveRef.current();
+  }, []);
+
   const toggleMic = useCallback(() => {
     if (voice.isSpeaking()) {
       voice.stopSpeaking(); // talking over the coach cuts it off
@@ -511,9 +556,12 @@ export function ConversationProvider({ children, fresh = false }: { children: Re
       return;
     }
     if (handsFreeRef.current) {
+      if (Date.now() - liveSince.current < 500) return; // this same tap just turned it on
+      mutedRef.current = true; // the user turned it off: stays off until they tap the mic again
       setHandsFree(false);
       voice.stopListening();
     } else {
+      mutedRef.current = false;
       setError(''); setNotice('');
       idleRounds.current = 0;
       setHandsFree(true);
@@ -550,7 +598,7 @@ export function ConversationProvider({ children, fresh = false }: { children: Re
     date, setDate: setDateState, diary, refreshDiary, setDiary, log, pending,
     confirmPending: () => commitPending().catch((e) => setError(offlineMessage(e))),
     cancelPending: () => setPending(null),
-    vstate, handsFree, thinking, notice, error, caps, toggleMic, stopAll, send, clearChat, chatId, notes, removeNote,
+    vstate, handsFree, thinking, notice, error, caps, toggleMic, stopAll, pauseVoice, send, clearChat, chatId, notes, removeNote,
     onboard, startOnboarding, cancelOnboarding, finishSetup, openSetup, chooseLang, calcGoal, applyTargets,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [date, diary, log, pending, vstate, handsFree, thinking, notice, error, caps, chatId, notes, onboard]);

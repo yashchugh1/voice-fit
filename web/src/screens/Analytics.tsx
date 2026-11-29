@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api as diaryApi, type History, type HistoryDay } from '../diary/api';
-import { useProfile } from '../shared/profile';
+import { useProfile, type Profile } from '../shared/profile';
+import { fitDemoWeights, goalOf, hasTargetWeight, verdictFor } from '../shared/progress';
 import { nf } from '../ui/kit';
 import '../styles/analytics.css';
 
@@ -51,7 +52,7 @@ export default function Analytics() {
     diaryApi.history(91).then(setHist).catch(() => setError('Could not load your history. Check that the diary service is running.'));
   }, []);
 
-  const m = useMemo(() => (hist ? compute(hist, period, profile.goal_weight_kg ?? 68) : null), [hist, period, profile.goal_weight_kg]);
+  const m = useMemo(() => (hist ? compute(hist, period, profile) : null), [hist, period, profile]);
 
   return (
     <div className="page analytics">
@@ -79,19 +80,23 @@ export default function Analytics() {
 
 type Metrics = ReturnType<typeof compute>;
 
-function compute(h: History, period: Period, goalKg: number) {
+function compute(h: History, period: Period, p: Profile) {
+  const goalType = goalOf(p);
   const days = h.days.slice(-period);
   const first = days[0].date;
   const logged = days.filter((d) => d.logged);
-  const weightsAll = h.weights;
+  // Sample weigh-ins are fitted to this user's weight and goal; their own weigh-ins stay as they are.
+  const weightsAll = fitDemoWeights(h.weights, goalType, p.weight_kg);
   const weights = weightsAll.filter((w) => w.date >= first);
   const startKg = weightsAll[0]?.kg ?? 0;
   const currentKg = weightsAll.at(-1)?.kg ?? 0;
   const periodStartKg = weights[0]?.kg ?? currentKg;
   const recent = weightsAll.filter((w) => toDate(w.date).getTime() >= toDate(days.at(-1)!.date).getTime() - 28 * DAY);
   const rate = slopePerWeek(recent.length >= 4 ? recent : weightsAll); // kg / week, negative = losing
-  const toGo = Math.max(0, currentKg - goalKg);
-  const weeksLeft = rate < -0.05 ? toGo / -rate : null;
+  const goalKg = hasTargetWeight(goalType) ? (p.goal_weight_kg ?? currentKg) : currentKg;
+  const toGo = goalType === 'lose' ? Math.max(0, currentKg - goalKg) : goalType === 'gain' ? Math.max(0, goalKg - currentKg) : 0;
+  const pace = goalType === 'gain' ? rate : -rate; // kg a week towards the goal
+  const weeksLeft = hasTargetWeight(goalType) && toGo > 0.1 && pace > 0.05 ? toGo / pace : null;
   const etaIso = weeksLeft != null ? isoOf(new Date(Date.now() + weeksLeft * 7 * DAY)) : null;
 
   const goal = days.at(-1)!.goal_kcal;
@@ -146,23 +151,30 @@ function compute(h: History, period: Period, goalKg: number) {
   if (workoutNet && restNet) insights.push(`On workout days your net intake is ${nf.format(Math.round(Math.abs(restNet - workoutNet)))} kcal ${workoutNet < restNet ? 'lower' : 'higher'} than on rest days.`);
 
   return {
-    days, logged, weights, weightsAll, startKg, currentKg, periodStartKg, rate, toGo, etaIso, goalKg, goal,
+    goalType, days, logged, weights, weightsAll, startKg, currentKg, periodStartKg, rate, toGo, etaIso, goalKg, goal,
     avgKcal, onTrackDays, streak, avgProtein, proteinGoal, workoutDaysMonth, burnedMonth, monthKey,
     macros, waterGoal, waterDays, avgWater, weeks, heat: h.days.slice(-91), insights,
   };
 }
 
 function Body({ m, period }: { m: Metrics; period: Period }) {
-  const lost = m.startKg - m.currentKg;
+  const change = r1(m.currentKg - m.startKg); // negative = lost
   const pct = Math.round((m.onTrackDays / m.logged.length) * 100);
-  const losing = -m.rate;
-  const verdict = losing >= 0.25 && losing <= 1 ? 'on' : losing > 1 ? 'fast' : 'slow';
+  const v = verdictFor(m.goalType, m.rate);
+  const target = hasTargetWeight(m.goalType);
+  const moved = Math.abs(change);
+  const span = Math.max(0.1, Math.abs(m.goalKg - m.startKg));
+  const weightKpi = m.goalType === 'lose'
+    ? { label: 'Weight lost', value: `${r1(Math.max(0, -change))}`, sub: m.toGo > 0.1 ? `${r1(m.toGo)} kg to your ${m.goalKg} kg goal` : `Goal of ${m.goalKg} kg reached` }
+    : m.goalType === 'gain'
+      ? { label: 'Weight gained', value: `${r1(Math.max(0, change))}`, sub: m.toGo > 0.1 ? `${r1(m.toGo)} kg to your ${m.goalKg} kg goal` : `Goal of ${m.goalKg} kg reached` }
+      : { label: 'Weight change', value: `${change > 0 ? '+' : ''}${change}`, sub: m.goalType === 'recomp' ? 'Recomposition: near flat is right' : 'Maintain: aim to hold steady' };
   const monthName = toDate(`${m.monthKey}-15`).toLocaleDateString('en-IN', { month: 'long' });
 
   return (
     <>
       <section className="kpis" aria-label="Key numbers">
-        <Kpi label="Weight lost" value={`${r1(lost)}`} unit="kg" sub={`${r1(m.toGo)} kg to your ${m.goalKg} kg goal`} tone="good" />
+        <Kpi label={weightKpi.label} value={weightKpi.value} unit="kg" sub={weightKpi.sub} tone={v.tone === 'on' ? 'good' : 'warn'} />
         <Kpi label="Avg calories" value={nf.format(Math.round(m.avgKcal))} unit="kcal" sub={`Target ${nf.format(m.goal)} kcal a day`} tone={m.avgKcal <= m.goal * 1.05 ? 'good' : 'warn'} />
         <Kpi label="Days on track" value={`${pct}`} unit="%" sub={`${m.onTrackDays} of ${m.logged.length} logged days`} tone={pct >= 60 ? 'good' : 'warn'} />
         <Kpi label="Logging streak" value={`${m.streak}`} unit={m.streak === 1 ? 'day' : 'days'} sub={`${m.logged.length} of ${period} days logged`} />
@@ -171,21 +183,19 @@ function Body({ m, period }: { m: Metrics; period: Period }) {
       </section>
 
       <div className="an-grid">
-        <section className={`card verdict ${verdict}`} aria-label="Are you on track">
-          <span className="tag">{verdict === 'on' ? 'On track' : verdict === 'fast' ? 'Faster than planned' : 'Slower than planned'}</span>
-          <h2 className="verdict-title">
-            {losing > 0.05 ? <>Losing <b className="num">{r1(losing)} kg</b> a week</> : <>Weight is <b>holding steady</b></>}
-          </h2>
-          <p className="muted">
-            {verdict === 'on' && 'That is inside the safe range of 0.25 to 1 kg a week, so you keep muscle and energy while the fat comes off.'}
-            {verdict === 'fast' && 'That is faster than the safe 1 kg a week. Eat a little more, especially protein, so you do not lose muscle.'}
-            {verdict === 'slow' && 'That is below the 0.25 kg a week the plan expects. Check weekend calories and portion sizes.'}
-          </p>
+        <section className={`card verdict ${v.tone === 'on' ? 'on' : v.tone === 'fast' ? 'fast' : 'slow'}`} aria-label="Are you on track">
+          <span className="tag">{v.tag}</span>
+          <h2 className="verdict-title">{v.title}</h2>
+          <p className="muted">{v.text}</p>
           {m.etaIso && <p className="verdict-eta">At this pace you reach <b>{m.goalKg} kg</b> around <b>{fmt(m.etaIso, { day: 'numeric', month: 'long', year: 'numeric' })}</b>.</p>}
-          <div className="verdict-bar" aria-hidden="true">
-            <span style={{ width: `${Math.min(100, Math.max(4, (lost / Math.max(0.1, m.startKg - m.goalKg)) * 100))}%` }} />
-          </div>
-          <p className="small muted num">{m.startKg} kg start · {m.currentKg} kg now · {m.goalKg} kg goal</p>
+          {target && (
+            <div className="verdict-bar" aria-hidden="true">
+              <span style={{ width: `${Math.min(100, Math.max(4, (moved / span) * 100))}%` }} />
+            </div>
+          )}
+          <p className="small muted num">
+            {target ? `${m.startKg} kg start · ${m.currentKg} kg now · ${m.goalKg} kg goal` : `${m.startKg} kg start · ${m.currentKg} kg now · goal: ${m.goalType === 'recomp' ? 'lose fat, build muscle' : 'hold steady'}`}
+          </p>
         </section>
 
         <section className="card wide" aria-label="Weight trend">
@@ -281,7 +291,8 @@ function WeightChart({ m }: { m: Metrics }) {
   const ma = movingAvg(m.weightsAll).filter((p) => p.date >= m.days[0].date);
   const line = ma.map((p, i) => `${i ? 'L' : 'M'}${x(p.date).toFixed(1)},${y(p.kg).toFixed(1)}`).join(' ');
   const area = `${line} L${x(ma.at(-1)!.date).toFixed(1)},${H - PAD.b} L${x(ma[0].date).toFixed(1)},${H - PAD.b} Z`;
-  const goalIn = m.goalKg >= lo && m.goalKg <= hi;
+  const showGoal = hasTargetWeight(m.goalType);
+  const goalIn = showGoal && m.goalKg >= lo && m.goalKg <= hi;
   return (
     <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Weight from ${m.periodStartKg} to ${m.currentKg} kg`}>
       <defs>
@@ -298,7 +309,7 @@ function WeightChart({ m }: { m: Metrics }) {
       <path d={line} fill="none" stroke="url(#wline)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
       <circle className="pt-end" cx={x(ma.at(-1)!.date)} cy={y(ma.at(-1)!.kg)} r="5" />
       <text className="axis end-label" x={x(ma.at(-1)!.date) - 8} y={y(ma.at(-1)!.kg) - 10} textAnchor="end">{r1(ma.at(-1)!.kg)} kg</text>
-      {!goalIn && <text className="axis goal-label" x={W - PAD.r} y={H - PAD.b - 6} textAnchor="end">Goal {m.goalKg} kg is below this range</text>}
+      {showGoal && !goalIn && <text className="axis goal-label" x={W - PAD.r} y={H - PAD.b - 6} textAnchor="end">Goal {m.goalKg} kg is {m.goalKg < lo ? 'below' : 'above'} this range</text>}
     </svg>
   );
 }

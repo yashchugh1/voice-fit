@@ -103,6 +103,12 @@ export default function Onboarding() {
           <button className="btn btn-ghost sm" onClick={later}>Later</button>
         </header>
         <div className="onb-body">
+          {step === 'age' && !lastAnswer && (
+            <div className="onb-welcome">
+              <p className="onb-welcome-title">Welcome to Bolo Fit</p>
+              <p className="onb-welcome-sub">All your fitness needs, served by voice.</p>
+            </div>
+          )}
           <p className="eyebrow">{STEP_LABEL[step] ?? 'Setup'}</p>
           <h2 id="onb-q" className="onb-q" aria-live="polite">{question ?? 'One moment…'}</h2>
           <p className="onb-example">Try saying: {EXAMPLE[step] ?? '“yes”'}</p>

@@ -1458,3 +1458,30 @@
   color: var(--on-accent);
   border-color: transparent;
 }
+
+/* Fit the whole workout in one screen: camera, cue and the Pause / Easier / Next / Finish buttons.
+   The camera box gives up height first (the video letterboxes inside it); the rest keeps its size.
+   --wk-reserve = page header + Menu bar + cue + buttons + gaps (+ the bottom nav dock on phones). */
+.wk { --wk-reserve: 390px; }
+.wk .stage {
+  max-height: max(220px, calc(100dvh - var(--wk-reserve)));
+}
+@media (max-width: 899px) {
+  .wk { --wk-reserve: 430px; } /* bottom nav dock */
+}
+/* Phones: the five buttons in one compact row instead of wrapping to three rows. */
+@media (max-width: 600px) {
+  .wk { --wk-reserve: 420px; }
+  .wk .controls { flex-wrap: nowrap; gap: 6px; }
+  .wk .ctl {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 54px;
+    flex-direction: column;
+    gap: 2px;
+    padding: 0 4px;
+    font-size: 11.5px;
+  }
+  .wk .ctl.icon-only { flex: 0 0 48px; }
+  .wk .cue { padding: 10px 14px; }
+}

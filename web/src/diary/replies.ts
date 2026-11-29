@@ -18,7 +18,7 @@ export const qtyWord = (n: number, lang: Lang = 'en') => QTY[lang][n] ?? String(
 
 const UNIT_HI: Record<string, string> = {
   katori: 'कटोरी', glass: 'गिलास', cup: 'कप', plate: 'प्लेट', tbsp: 'चम्मच', tsp: 'छोटा चम्मच',
-  scoop: 'स्कूप', handful: 'मुट्ठी', g: 'ग्राम', ml: 'मिली', l: 'लीटर', bottle: 'बोतल',
+  scoop: 'स्कूप', handful: 'मुट्ठी', g: 'ग्राम', ml: 'मिलीलीटर', l: 'लीटर', bottle: 'बोतल',
 };
 const UNIT_EN: Record<string, string> = { katori: 'bowl', tbsp: 'tablespoon', tsp: 'teaspoon' };
 const unitWord = (unit: string, lang: Lang) => (lang === 'hi' ? UNIT_HI[unit] ?? unit : lang === 'en' ? UNIT_EN[unit] ?? unit : unit);
@@ -57,9 +57,9 @@ export function confirmText(p: Extract<Parsed, { intent: 'log_food' }>, lang: La
   const list = p.items.map((i) => itemText(i, lang)).join(lang === 'hi' ? ' और ' : ', ');
   const meal = MEAL[lang][p.meal];
   return t3(lang,
-    `${list}. That's ${kcal} calories. Add it to ${meal}? Say yes or no.`,
-    `${list}. Total ${kcal} calories. ${meal} mein add kar du? Haan ya nahi bolein.`,
-    `${list}। कुल ${kcal} कैलोरी। ${meal} में जोड़ दूँ? हाँ या नहीं बोलिए।`);
+    `${list}. That's ${kcal} calories. Shall I add it to ${meal}?`,
+    `${list}. Total ${kcal} calories. Kya ise ${meal} mein add kar doon?`,
+    `${list}। कुल ${kcal} कैलोरी। क्या इसे ${meal} में ऐड कर दूँ?`);
 }
 
 export function askAgainText(i: ParsedItem, lang: Lang): string {
@@ -112,7 +112,7 @@ export function remainingText(d: Diary, lang: Lang): string {
 export function loggedText(p: Parsed, d: Diary, lang: Lang): string {
   switch (p.intent) {
     case 'log_water':
-      return t3(lang, `Added ${p.ml} ml of water. ${d.water_ml} ml so far today.`, `${p.ml} ml paani add kar diya. Aaj ka total ${d.water_ml} ml.`, `${p.ml} मिली पानी जोड़ दिया। आज कुल ${d.water_ml} मिली।`);
+      return t3(lang, `Added ${p.ml} ml of water. ${d.water_ml} ml so far today.`, `${p.ml} ml paani add kar diya. Aaj ka total ${d.water_ml} ml.`, `${p.ml} मिलीलीटर पानी जोड़ दिया। आज कुल ${d.water_ml} मिलीलीटर।`);
     case 'log_exercise':
       if (p.kind === 'cardio') {
         return t3(lang,
@@ -155,17 +155,17 @@ export function estimateOfferText(f: { name: string; unit: string; grams: number
   const per = `1 ${f.unit} (${Math.round(f.grams)} g)`;
   const nums = `${Math.round(f.kcal)} kcal, ${Math.round(f.protein)} g protein, ${Math.round(f.carbs)} g carbs, ${Math.round(f.fat)} g fat`;
   if (afterAsking === 'typical') return t3(lang,
-    `Okay, a typical ${f.name}, ${per}: about ${nums}. Save it to your foods and log it? Say yes or no.`,
-    `Theek hai, ek normal ${f.name}, ${per}: lagbhag ${nums}. Apne foods mein save karke log kar doon? Haan ya nahi boliye.`,
-    `ठीक है, एक आम ${f.name}, ${per}: लगभग ${nums}। आपके फूड्स में सेव करके लॉग कर दूँ? हाँ या नहीं बोलिए।`);
+    `Okay, a typical ${f.name}, ${per}: about ${nums}. Shall I save it to your foods and log it?`,
+    `Theek hai, ek normal ${f.name}, ${per}: lagbhag ${nums}. Kya ise aapke foods mein save karke log kar doon?`,
+    `ठीक है, एक आम ${f.name}, ${per}: लगभग ${nums}। क्या इसे आपके फूड्स में सेव करके लॉग कर दूँ?`);
   if (afterAsking) return t3(lang,
-    `Thanks! Your ${f.name}, ${per}: about ${nums}. Save it to your foods and log it? Say yes or no.`,
-    `Thanks! Aapka ${f.name}, ${per}: lagbhag ${nums}. Apne foods mein save karke log kar doon? Haan ya nahi boliye.`,
-    `धन्यवाद! आपका ${f.name}, ${per}: लगभग ${nums}। आपके फूड्स में सेव करके लॉग कर दूँ? हाँ या नहीं बोलिए।`);
+    `Thanks! Your ${f.name}, ${per}: about ${nums}. Shall I save it to your foods and log it?`,
+    `Thanks! Aapka ${f.name}, ${per}: lagbhag ${nums}. Kya ise aapke foods mein save karke log kar doon?`,
+    `धन्यवाद! आपका ${f.name}, ${per}: लगभग ${nums}। क्या इसे आपके फूड्स में सेव करके लॉग कर दूँ?`);
   return t3(lang,
-    `I don't have ${f.name} in my food list. My estimate for ${per}: ${nums}. Add it to your foods and log it? Say yes or no.`,
-    `${f.name} mere food list mein nahi hai. Mera andaza, ${per}: ${nums}. Ise apne foods mein jodkar log kar doon? Haan ya nahi boliye.`,
-    `${f.name} मेरी फूड लिस्ट में नहीं है। मेरा अंदाज़ा, ${per}: ${nums}। इसे आपके फूड्स में जोड़कर लॉग कर दूँ? हाँ या नहीं बोलिए।`);
+    `I don't have ${f.name} in my food list. My estimate for ${per}: ${nums}. Shall I add it to your foods and log it?`,
+    `${f.name} mere food list mein nahi hai. Mera andaza, ${per}: ${nums}. Kya ise aapke foods mein jodkar log kar doon?`,
+    `${f.name} मेरी फूड लिस्ट में नहीं है। मेरा अंदाज़ा, ${per}: ${nums}। क्या इसे आपके फूड्स में जोड़कर लॉग कर दूँ?`);
 }
 
 export function foodSkippedText(lang: Lang): string {
@@ -194,7 +194,7 @@ export function undoneText(before: Diary | null, after: Diary, lang: Lang): stri
   const ex = before.exercise.find((e) => !after.exercise.some((x) => x.id === e.id));
   if (ex) return t3(lang, `Removed the ${ex.name}.`, `${ex.name} hata diya.`, `${MOVE_HI[ex.name] ?? ex.name} हटा दिया।`);
   const ml = before.water_ml - after.water_ml;
-  if (ml > 0) return t3(lang, `Removed ${ml} ml of water.`, `${ml} ml paani hata diya.`, `${ml} ml पानी हटा दिया।`);
+  if (ml > 0) return t3(lang, `Removed ${ml} ml of water.`, `${ml} ml paani hata diya.`, `${ml} मिलीलीटर पानी हटा दिया।`);
   if (before.water_ml === after.water_ml && left.size === ids(before).size) return t3(lang, 'There is nothing to undo today.', 'Aaj hatane ko kuch nahi hai.', 'आज हटाने को कुछ नहीं है।');
   return PHRASE.undo[lang];
 }

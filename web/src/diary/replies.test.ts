@@ -56,6 +56,7 @@ describe('undoneText', () => {
     expect(undoneText(before, base(), 'en')).toBe('Removed the walk.');
     const w = base(); w.water_ml = 250;
     expect(undoneText(w, base(), 'en')).toBe('Removed 250 ml of water.');
+    expect(undoneText(w, base(), 'hi')).toBe('250 मिलीलीटर पानी हटा दिया।');
   });
   it('says when there was nothing to undo', () => {
     expect(undoneText(base(), base(), 'en')).toBe('There is nothing to undo today.');

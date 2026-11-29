@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CALC_GOAL, suggestGoalWeight } from './healthyWeight';
+import { CALC_GOAL, wantsCalc, suggestGoalWeight } from './healthyWeight';
 
 describe('suggestGoalWeight', () => {
   it('aims for BMI 23 when overweight', () => {
@@ -20,5 +20,10 @@ describe('suggestGoalWeight', () => {
   it('spots "calculate it for me" in English and Hinglish', () => {
     for (const t of ['calculate it for me', 'you decide', 'aap hi bata do', 'pata nahi', 'आप ही बता दो']) expect(CALC_GOAL.test(t)).toBe(true);
     expect(CALC_GOAL.test('65 kilo')).toBe(false);
+  });
+
+  it('a plain yes to "shall I calculate it?" means calculate, a number does not', () => {
+    for (const t of ['haan', 'yes please', 'ji haan', 'okay', 'हाँ', 'haan bataiye']) expect(wantsCalc(t)).toBe(true);
+    for (const t of ['65 kilos', 'haan 65', 'nahi, 70 kg']) expect(wantsCalc(t)).toBe(false);
   });
 });

@@ -51,7 +51,7 @@ export interface FoodDef { name: string; aliases?: string; unit: string; grams: 
 export interface FoodEstimate extends Omit<FoodDef, "aliases"> { aliases?: string[]; note?: string }
 export const FOOD_UNITS = ['piece', 'katori', 'glass', 'cup', 'plate', 'tbsp', 'tsp', 'scoop', 'handful', 'bottle'];
 
-export interface History { goals: Nutrients & { water: number }; days: HistoryDay[]; weights: { date: string; kg: number }[] }
+export interface History { goals: Nutrients & { water: number }; days: HistoryDay[]; weights: { date: string; kg: number; demo?: boolean }[] }
 
 async function json<T>(r: Response): Promise<T> {
   const body = await r.json().catch(() => ({}));

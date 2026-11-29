@@ -27,3 +27,9 @@ export function suggestGoalWeight({ age, height_cm, weight_kg }: Body): { kg: nu
 
 /** "calculate it for me", "you decide", "aap hi bata do", "khud calculate karo"… */
 export const CALC_GOAL = /\b(calculate|you decide|decide for me|suggest|recommend|for me|not sure|don'?t know|no idea|khud|aap hi|aap batao|tum batao|bata do|pata nahi|nahi pata)\b|आप ही|बता दो|पता नहीं|खुद/i;
+
+/** Answer to "What's your target weight? Or shall I calculate it?": a plain "yes" (no number) means calculate. */
+export function wantsCalc(answer: string): boolean {
+  if (CALC_GOAL.test(answer)) return true;
+  return !/\d/.test(answer) && /^\s*(haan|han|ha|ji|ji haan|yes|yeah|yep|sure|ok|okay|please|bataiye|batao|kar do|karo)\b|^\s*(हाँ|हां|जी|बताइए|बताओ)/i.test(answer);
+}

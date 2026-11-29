@@ -35,7 +35,9 @@ export function speakable(text: string, numbers: NumberStyle = 'en'): string {
   let out = text
     .replace(/(\d)\s?kcal\b/gi, '$1 calories')
     .replace(/(\d)\s?g\b/g, '$1 gram')
-    .replace(/(\d)\s?ml\b/gi, '$1 ml'); // "ml" is read fine; only make sure it is a separate word
+    // Water and drinks: always the full word, never "milli" or "em el".
+    .replace(/(\d)\s?ml\b/gi, '$1 millilitre')
+    .replace(/(\d)\s?मिली(?!लीटर)/g, '$1 मिलीलीटर');
   if (numbers === 'en') out = out.replace(/\d{1,3}(?:,\d{2,3})+(?:\.\d+)?|\d+(?:\.\d+)?/g, numberToEnglish);
   return out;
 }

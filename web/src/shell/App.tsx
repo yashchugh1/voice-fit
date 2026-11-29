@@ -38,7 +38,7 @@ export function go(tab: Tab) {
 
 function Shell() {
   const [tab, setTab] = useState<Tab>(tabFromHash);
-  const { stopAll, onboard, openSetup, setDiary } = useConversation();
+  const { pauseVoice, onboard, openSetup, setDiary } = useConversation();
   useDemoProfile();
   // TESTING: open setup on every page load (language first).
   // Each load also starts today empty (past days and Analytics keep the sample history) with a fresh chat.
@@ -56,9 +56,9 @@ function Shell() {
 
   // One mic at a time: the workout has its own always-on voice commands.
   useEffect(() => {
-    if (tab === 'workout') stopAll();
+    pauseVoice(tab === 'workout');
     document.getElementById('main')?.scrollTo({ top: 0 });
-  }, [tab, stopAll]);
+  }, [tab, pauseVoice]);
 
   return (
     <div className={`app tab-${tab}`}>

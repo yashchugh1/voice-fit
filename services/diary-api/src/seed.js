@@ -103,7 +103,7 @@ export function buildDemo(today, seed) {
     const t = (DEMO.days - i) / (DEMO.days - 1);
     const trend = DEMO.startKg - (DEMO.startKg - DEMO.endKg) * (0.82 * t + 0.18 * (1 - (1 - t) ** 2));
     const noise = (r() - 0.5) * 0.8 + (weekend ? 0.15 : 0);
-    if (!missed.has(i) && r() < 0.86) weights.push({ date, kg: Math.round((trend + noise) * 10) / 10, at: at(7, 15) });
+    if (!missed.has(i) && r() < 0.86) weights.push({ date, kg: Math.round((trend + noise) * 10) / 10, at: at(7, 15), demo: true });
 
     if (missed.has(i)) continue;
 
@@ -162,6 +162,19 @@ export function seedDemo(store, today, { env = process.env, seed } = {}) {
   store.data.weights = [...withId(demo.weights.filter((w) => !own.has(w.date))), ...(store.data.weights ?? [])].sort((a, b) => a.date.localeCompare(b.date));
   store.data.goals = { ...store.data.goals, ...DEMO.goals };
   store.data.seeded = true;
+  store.data.demoTagged = true;
+  store.save();
+  return true;
+}
+
+/**
+ * Stores seeded before sample weigh-ins were marked: mark them now (once), so the app can fit them to the
+ * user's own weight. Every weigh-in before today in such a store is a sample: the app had no way to log weight.
+ */
+export function tagDemoWeights(store, today) {
+  if (!store.data.seeded || store.data.demoTagged) return false;
+  for (const w of store.data.weights ?? []) if (w.date < today) w.demo = true;
+  store.data.demoTagged = true;
   store.save();
   return true;
 }

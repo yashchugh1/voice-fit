@@ -51,3 +51,17 @@ test('addWeight keeps one entry per day and checks the range', () => {
   assert.deepEqual(s.data.weights.map((w) => w.kg), [74.6]);
   assert.throws(() => s.addWeight(TODAY, 3));
 });
+
+test('sample weigh-ins are marked, and older stores get marked once', async () => {
+  const { tagDemoWeights } = await import('../src/seed.js');
+  const s = new Store(null);
+  seedDemo(s, TODAY, { env: {} });
+  assert.ok(s.data.weights.length > 0 && s.data.weights.every((w) => w.demo));
+  assert.ok(s.history(90, TODAY).weights.every((w) => w.demo === true));
+  const old = new Store(null);
+  old.data.seeded = true;
+  old.data.weights = [{ id: 1, date: '2026-10-01', kg: 79 }, { id: 2, date: TODAY, kg: 78 }];
+  assert.equal(tagDemoWeights(old, TODAY), true);
+  assert.deepEqual(old.data.weights.map((w) => !!w.demo), [true, false]);
+  assert.equal(tagDemoWeights(old, TODAY), false);
+});

@@ -127,6 +127,11 @@ def parse_height(text: str) -> float | None:
     if m:
         return _cm(float(m.group(1)) * 100)
 
+    # Inches only: "67 inches" is 170 cm. "7 inches" alone is not a height (the feet were missed): ask again.
+    m = re.search(rf"(\d+(?:\.\d+)?)\s*{INCH}\b", t)
+    if m:
+        return _cm(float(m.group(1)) * 2.54)
+
     nums = _numbers(t)
     if not nums:
         return None

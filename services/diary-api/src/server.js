@@ -2,7 +2,7 @@ import express from 'express';
 import { FOODS, FOOD_BY_ID, addCustomFood, removeCustomFood, customFoodDefs, loadCustomFoods } from './foods.js';
 import { llmConfigured, llmEstimateFood, llmParse } from './llm.js';
 import { parseUtterance } from './parser.js';
-import { seedDemo } from './seed.js';
+import { seedDemo, tagDemoWeights } from './seed.js';
 import { Store } from './store.js';
 import { VOICES, paceFor, speakerFor } from './voices.js';
 
@@ -248,5 +248,6 @@ app.post('/api/stt', express.raw({ type: '*/*', limit: '10mb' }), async (req, re
 if (import.meta.url === `file://${process.argv[1]}`) {
   // A fresh install gets ~75 days of demo history once (DEMO_HISTORY=0 turns it off).
   if (seedDemo(store, today())) console.log('demo history: seeded the last 75 days');
+  if (tagDemoWeights(store, today())) console.log('demo history: marked the sample weigh-ins');
   app.listen(PORT, '0.0.0.0', () => console.log(`api on :${PORT} (sarvam ${SARVAM_KEY ? 'on' : 'key not set'})`));
 }

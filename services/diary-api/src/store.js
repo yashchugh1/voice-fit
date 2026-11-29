@@ -216,7 +216,7 @@ export class Store {
         goal_water: g.water,
         logged: (count.get(date) ?? 0) > 0,
       })),
-      weights: this.data.weights.filter((w) => w.date >= first && w.date <= today).map(({ date, kg }) => ({ date, kg })),
+      weights: this.data.weights.filter((w) => w.date >= first && w.date <= today).map(({ date, kg, demo }) => (demo ? { date, kg, demo: true } : { date, kg })),
     };
   }
 
