@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ParsedItem } from './api';
-import { gheePhrase, isExerciseWithoutMinutes, plan, readChoice, readMeal, readGhee, vagueAmountPhrase, wantsAutoGhee, type FoodPending } from './followups';
+import { gheePhrase, isExerciseWithoutMinutes, isMealOnly, mealIn, plan, readChoice, readMeal, readGhee, vagueAmountPhrase, wantsAutoGhee, type FoodPending } from './followups';
 import { isYes, leftoverWords } from './replies';
 
 const item = (o: Partial<ParsedItem>): ParsedItem => ({ raw: 'x', foodId: 'x', name: 'X', qty: 1, unit: 'piece', kcal: 100, confident: true, hadAmount: true, alternatives: [], ...o });
@@ -117,5 +117,26 @@ describe('which meal', () => {
     expect(readMeal('shaam ko')).toBe('snacks');
     expect(readMeal('4')).toBe('dinner');
     expect(readMeal('4 aloo parathe')).toBe(null);
+  });
+});
+
+describe('the meal you named is not asked again', () => {
+  it('reads the spellings speech-to-text produces, and puts evening snacks with snacks', () => {
+    for (const t of ['breakfast me soya chunks add karde', 'ब्रेक फास्ट में', 'brekfast me add karde', 'ब्रेकफस्ट में', 'break fast mein', 'नाश्ते मे सोया चंक्स']) expect(mealIn(t), t).toBe('breakfast');
+    for (const t of ['शाम के नाश्ते में', 'morning snack me', 'स्नेक्स में', 'evening chai ke saath']) expect(mealIn(t), t).toBe('snacks');
+    expect(mealIn('raat ke khane me')).toBe('dinner');
+    expect(mealIn('4')).toBeNull(); // a bare number is only an answer to the meal question
+  });
+  it('does not ask which meal when one was named a moment ago', () => {
+    const p = meal(item({ foodId: 'soya-chunks', unit: 'g', qty: 50 }));
+    expect(plan(p, 'soya chunks')[0]).toEqual({ kind: 'meal' });
+    expect(plan(p, 'soya chunks', undefined, 'breakfast')).toEqual([]);
+  });
+  it('a sentence with only the meal and "add" asks for the food', () => {
+    expect(isMealOnly('breakfast me add karde')).toBe(true);
+    expect(isMealOnly('ब्रेकफास्ट में ऐड कर दो')).toBe(true);
+    expect(isMealOnly('breakfast me 2 roti add karde')).toBe(false);
+    expect(isMealOnly('breakfast mein kya khaun?')).toBe(false);
+    expect(isMealOnly('add soya chunks')).toBe(false);
   });
 });

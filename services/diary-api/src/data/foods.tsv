@@ -61,7 +61,9 @@ jalebi|Jalebi|जलेबी||जलेबी|sweet|375|75|10|2.5|0.5|50|50|pie
 ladoo|Ladoo|लड्डू|laddu, laddoo|लड्डू|sweet|450|55|22.5|7.5|2|30|35|piece:40|staple sweet
 maggi|Instant Noodles (Maggi)|मैगी|instant noodles, maggi, noodles|मैगी, नूडल्स|western|500|68.6|20|11.4|2|900|2|piece:70|staple
 sprouts|Sprouts|अंकुरित|moong sprouts, ankurit moong|अंकुरित, स्प्राउट्स, अंकुरित मूंग|dal|100|16|1|7|5|20|2|katori:100|staple
-soya-chunks|Soya Chunks Sabzi|सोया|soya, soya chunks, soyabean, soya chunk, soya sabzi, soybean, nutrela|सोया, सोया चंक्स, सोयाबीन|fitness|120|9.3|4.7|10|4|300|2|katori:150|staple
+soya-chunks|Soya Chunks (dry)|सोया चंक्स|soya, soya chunks, soya chunk, soy chunks, soya nuggets, meal maker, nutrela|सोया, सोया चंक्स, सोया चंक, मील मेकर|fitness|345|33|0.5|52|13|20|0|handful:30;katori:50|staple
+soya-chunks-boiled|Soya Chunks (boiled / soaked)|उबले सोया चंक्स|boiled soya chunks,soaked soya chunks,soya chunks boiled,soya chunks soaked|उबले सोया चंक्स,भीगे सोया चंक्स|fitness|110|11|0.2|17|4|10|0|katori:100;handful:50|
+soya-chunks-curry|Soya Chunks Sabzi|सोया चंक्स की सब्जी|soya chunks sabzi,soya chunk sabzi,soya chunks curry,soya sabzi,soya curry,soya masala,nutrela sabzi|सोया चंक्स की सब्जी,सोया सब्जी,सोया करी|fitness|120|9.3|4.7|10|4|300|2|katori:150|staple
 moong-dal-chilla|Moong Dal Chilla|चीला|moong chilla, chilla, cheela, moong daal chilla, moong dal cheela, moong daal cheela, moong dal chila, moong daal chila, moong cheela|चीला, चिल्ला, मूंग दाल चीला, मूंग दाल चिल्ला, मूंग चीला, मूंग का चीला, मूँग दाल चीला|snack|150|18.8|3.8|8.8|3|250|1|piece:80|staple
 besan-chilla|Besan Chilla|बेसन चीला|besan cheela, besan chila, besan ka chilla, gram flour chilla|बेसन चीला, बेसन चिल्ला|snack|214.3|22.9|8.6|10|3|280|1|piece:70|staple
 peanuts|Peanuts|मूंगफली|moongfali, mungfali, moongphali, groundnuts|मूंगफली|nuts|566.7|16.7|46.7|23.3|8|5|4|handful:30|staple

@@ -5,9 +5,9 @@
 //  4. the diary brain decides: log food / water / exercise, undo, read the diary;
 //  5. questions and chat go to the AI coach, which sees the real diary and the user's targets.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { api as diaryApi, MEALS, type Diary, type FoodEstimate, type History, type Parsed } from '../diary/api';
+import { api as diaryApi, MEALS, type Diary, type Meal, type FoodEstimate, type History, type Parsed } from '../diary/api';
 import { askAgainText, bodyFatSavedText, confirmSpeech, confirmText, isYes, leftoverWords, YES, estimateOfferText, foodSkippedText, correctionOf, diaryText, langOf, loggedText, NO, PHRASE, plain, remainingText, skippedText, undoneText, DONT_KNOW, ingredientsQuestion, mixedDish, mixedDishIn, type Lang } from '../diary/replies';
-import { CANCEL, SKIP, gheePhrase, isExerciseWithoutMinutes, minutesQuestion, getRotiGhee, plan, questionText, readChoice, readMeal, readGhee, retryText, rotiCount, setRotiGhee, stillWaitingText, vagueAmountPhrase, wantsAutoGhee, wantsDefault, type FoodPending as AskPending, type Step } from '../diary/followups';
+import { CANCEL, SKIP, gheePhrase, isExerciseWithoutMinutes, isMealOnly, mealIn, mealNotedText, minutesQuestion, getRotiGhee, plan, questionText, readChoice, readMeal, readGhee, retryText, rotiCount, setRotiGhee, stillWaitingText, vagueAmountPhrase, wantsAutoGhee, wantsDefault, type FoodPending as AskPending, type Step } from '../diary/followups';
 import { coachApi, localISO, type CoachMeal } from '../coach/api';
 import { coachProfile, getProfile, goalsFrom, setProfile, useProfile, type Activity, type GoalType, type Targets } from '../shared/profile';
 import { voice, type VoiceState } from '../voice';
@@ -132,6 +132,10 @@ export function ConversationProvider({ children, fresh = false }: { children: Re
   // "30 minute walk": the walk was said without a duration, so we asked for it.
   const askMinutesRef = useRef<{ text: string; at: number } | null>(null);
   const lastCommitAt = useRef(0);
+  // The meal the user named in a recent sentence ("breakfast mein add karde"), kept for a few minutes so the next sentence
+  // ("soya chunks") does not ask which meal again.
+  const mealMemory = useRef<{ meal: Meal; at: number } | null>(null);
+  const recentMeal = (): Meal | null => (mealMemory.current && Date.now() - mealMemory.current.at < 180_000 ? mealMemory.current.meal : null);
   // A food the AI estimated, waiting for "haan" / "nahi".
   const pendingFoodRef = useRef<{ def: FoodEstimate; text: string } | null>(null);
   // A mixed dish ("Italian salad") waiting for what is in it, before it is estimated.
@@ -425,6 +429,8 @@ export function ConversationProvider({ children, fresh = false }: { children: Re
     setError('');
     if (!replay) addLog('you', text);
     const lang = replyLang(text);
+    const namedMeal = mealIn(text);
+    if (namedMeal) mealMemory.current = { meal: namedMeal, at: Date.now() };
     try {
       // Talking on the plan reveal closes it; the sentence is then handled like any other.
       if (onboardRef.current.active && onboardRef.current.step === 'done') setOnboard({ active: false, step: null, answers: {} });
@@ -501,6 +507,9 @@ export function ConversationProvider({ children, fresh = false }: { children: Re
         return await say2((l) => (Date.now() - lastCommitAt.current < 8000 ? PHRASE.added[l] : PHRASE.nothingWaiting[l]), lang);
       }
 
+      // "breakfast mein add karde" and nothing else: note the meal and ask for the food.
+      if (namedMeal && isMealOnly(text)) return await say2((l) => mealNotedText(namedMeal, l), lang, 'diary');
+
       // Body fat said anywhere ("my body fat is 17%", or "17%" right after the coach asked): save it and refresh the numbers.
       const bf = bodyFatOf(text, [...logRef.current].reverse().find((m) => m.who === 'coach')?.text ?? '');
       if (bf !== null) return await saveBodyFat(bf, lang);
@@ -562,12 +571,15 @@ export function ConversationProvider({ children, fresh = false }: { children: Re
           let next = { ...p, items: resolved };
           // Questions only for a fresh sentence (not the re-run after a food was just saved), and only when worth asking.
           // The re-run after a food was just saved still asks the meal when none was said.
-          if (replay && !readMeal(text)) {
+          // The meal the user named (now or a moment ago) wins over the guess from the time of day.
+          const stated = mealIn(text) ?? recentMeal();
+          if (stated) next = { ...next, meal: stated };
+          if (replay && !readMeal(text) && !recentMeal()) {
             askRef.current = { base: next, steps: [{ kind: 'meal' }], tries: 0, at: Date.now(), text };
             return await say2((l) => questionText({ kind: 'meal' }, next.items, l), lang, 'diary');
           }
           if (!replay) {
-            const steps = plan(next, text, getRotiGhee());
+            const steps = plan(next, text, getRotiGhee(), recentMeal());
             if (steps.length) {
               askRef.current = { base: next, steps, tries: 0, at: Date.now(), text };
               const skipped = bad.length ? (l: Lang) => `${skippedText(bad, l)} ` : () => '';
