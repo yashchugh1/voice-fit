@@ -1,0 +1,98 @@
+# Bolo Fit on Render: Dashboard -> New -> Blueprint -> pick this repo. Render asks for the keys once.
+#
+# Free plan notes:
+# - Free services can't receive private-network traffic, so each API gets its own public URL and the
+#   website rewrites /api/<name>/* to it (same paths as nginx.conf and vite.config.ts).
+# - The URLs below assume Render gave each service its plain name. If a name was taken, Render adds a
+#   suffix: copy the real URL from the dashboard into the routes below and into DIARY_API_URL.
+# - Free services sleep after 15 min idle (about 1 min to wake) and lose the diary file on every
+#   restart. Open the app a couple of minutes before a demo. A paid plan + disk keeps the data.
+services:
+  # Voice food diary (Node). Holds the AI and Sarvam keys; the other services copy them from here.
+  - type: web
+    name: bolofit-diary-api
+    runtime: docker
+    plan: free
+    region: singapore
+    rootDir: services/diary-api
+    healthCheckPath: /api/health
+    envVars:
+      - key: LLM_BASE_URL
+        sync: false
+      - key: LLM_API_KEY
+        sync: false
+      - key: LLM_MODEL
+        sync: false
+      - key: SARVAM_API_KEY
+        sync: false
+      - key: SARVAM_SPEAKER
+        value: ritu_hi_conversation
+      - key: DEMO_HISTORY
+        value: "1"
+
+  # Camera workout coach (Node).
+  - type: web
+    name: bolofit-workout-api
+    runtime: docker
+    plan: free
+    region: singapore
+    rootDir: services/workout-api
+    healthCheckPath: /api/health
+    envVars:
+      - key: AZURE_OPENAI_ENDPOINT
+        fromService: { type: web, name: bolofit-diary-api, envVarKey: LLM_BASE_URL }
+      - key: AZURE_OPENAI_API_KEY
+        fromService: { type: web, name: bolofit-diary-api, envVarKey: LLM_API_KEY }
+      - key: AZURE_OPENAI_DEPLOYMENT
+        fromService: { type: web, name: bolofit-diary-api, envVarKey: LLM_MODEL }
+      - key: SARVAM_API_KEY
+        fromService: { type: web, name: bolofit-diary-api, envVarKey: SARVAM_API_KEY }
+      - key: SARVAM_SPEAKER
+        value: ritu_hi_conversation
+
+  # AI coach (Python).
+  - type: web
+    name: bolofit-coach-api
+    runtime: docker
+    plan: free
+    region: singapore
+    rootDir: services/coach
+    healthCheckPath: /api/health
+    envVars:
+      - key: PORT
+        value: "8000"
+      - key: DIARY_API_URL
+        value: https://bolofit-diary-api.onrender.com
+      - key: AI_BASE_URL
+        fromService: { type: web, name: bolofit-diary-api, envVarKey: LLM_BASE_URL }
+      - key: AI_API_KEY
+        fromService: { type: web, name: bolofit-diary-api, envVarKey: LLM_API_KEY }
+      - key: AI_MODEL
+        fromService: { type: web, name: bolofit-diary-api, envVarKey: LLM_MODEL }
+      - key: SARVAM_API_KEY
+        fromService: { type: web, name: bolofit-diary-api, envVarKey: SARVAM_API_KEY }
+
+  # The web app (static). Rules run in order; files that exist are served before any rule.
+  - type: web
+    name: bolofit
+    runtime: static
+    rootDir: web
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    headers:
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+    routes:
+      - type: rewrite
+        source: /api/diary/*
+        destination: https://bolofit-diary-api.onrender.com/api/*
+      - type: rewrite
+        source: /api/workout/*
+        destination: https://bolofit-workout-api.onrender.com/api/*
+      - type: rewrite
+        source: /api/coach/*
+        destination: https://bolofit-coach-api.onrender.com/api/*
+      - type: rewrite
+        source: /*
+        destination: /index.html

@@ -18,6 +18,14 @@ add an OpenAI-compatible AI key (we use Azure OpenAI) and a Sarvam AI key.
 
 Without Docker: `scripts/dev.sh` starts all three APIs and the web app at <http://localhost:5173>.
 
+## Deploy
+
+On [Render](https://render.com): Dashboard → **New → Blueprint** → pick this repo. `render.yaml` creates the
+three APIs and the web app, and asks once for the AI and Sarvam keys. The web app proxies `/api/*` to the APIs,
+so the browser sees one HTTPS URL (needed for the mic and camera). On the free plan the services sleep after
+15 minutes and the diary resets on restart, so open the app a few minutes before a demo.
+To host only the web app on Netlify instead, `netlify.toml` points it at the same Render APIs.
+
 ## What it does
 
 | Tab | What you get |
