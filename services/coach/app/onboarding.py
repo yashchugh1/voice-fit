@@ -140,9 +140,9 @@ def _summary(p: dict, lang: str) -> str:
     return pick(
         lang,
         f"Umar {p['age']}, height {numparse.feet_inches(h)}, weight {_fmt(p['weight_kg'])} kilo, "
-        f"{GOAL_LABEL[p['goal_type']][0]}{target}, {ACTIVITY_LABEL[p['activity']]}. Sahi hai?",
+        f"{GOAL_LABEL[p['goal_type']][0]}{target}, {ACTIVITY_LABEL[p['activity']]}. Kya ye sab sahi hai?",
         f"Age {p['age']}, {numparse.feet_inches(h)}, {_fmt(p['weight_kg'])} kg, "
-        f"{GOAL_LABEL[p['goal_type']][1]}{target}, {ACTIVITY_LABEL[p['activity']].lower()}. Is that right?",
+        f"{GOAL_LABEL[p['goal_type']][1]}{target}, {ACTIVITY_LABEL[p['activity']].lower()}. Is all of this correct?",
     )
 
 
@@ -354,6 +354,6 @@ def step(step_name: str | None, answer: str, profile: dict | None, lang_hint: st
         if no:
             return ask("fix", pick(lang, "Koi baat nahi. Kya galat hai: umar, height, weight, goal, target weight ya activity?",
                                    "No problem. What's wrong: age, height, weight, goal, target weight or activity?"))
-        return ask(step_name, pick(lang, "Bas itna bata dijiye, kya yeh sab sahi hai? ", "Just let me know, is this all correct? ") + _summary(p, lang))
+        return ask(step_name, pick(lang, "Maaf kijiye, samajh nahi aaya. ", "Sorry, I didn't catch that. ") + _summary(p, lang))
 
     return ask("age", pick(lang, *QUESTIONS["age"]))

@@ -140,6 +140,8 @@ export class LiveMic {
   constructor(private h: LiveMicHandlers) {}
 
   get running() { return Boolean(this.stream?.active); }
+  /** The user is in the middle of saying something. */
+  get hearing() { return this.vad.active; }
 
   async start(): Promise<void> {
     if (this.running) { await this.ctx?.resume(); return; }

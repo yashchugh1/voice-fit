@@ -58,6 +58,8 @@ const SPEAKER_KEY_EN = 'bolo.sarvamSpeaker.en'; // English voice
 const PACE_KEY = 'bolo.sarvamPace';
 const NUMBERS_KEY = 'bolo.numbers';
 const ENGINE_KEY = 'bolo.listenEngine';
+const AFTER_SPEECH_MS = 6000; // without the mic button, keep listening this long after the app stops talking
+const SPLIT_KEY = 'bolo.voiceSplit.v1'; // app voice and workout trainer voice became separate settings
 export type ListenEngine = 'browser' | 'sarvam';
 const MAX_CLIPS = 4; // a long reply is cut into at most this many sentences-groups, made in parallel
 const START_TIMEOUT_MS = 1500;
@@ -101,6 +103,12 @@ class VoiceImpl implements Voice {
   private armed = false; // deliver the next thing the user says (off while a reply is being worked out)
   private lastSpoken = ''; // what the coach said last, to spot its own voice coming back through the mic
   private ducked = false;
+  // Listening while the app talks (and a few seconds after), without the mic button: the user can answer
+  // or interrupt any reply. "transient" marks a mic opened only for that, which closes itself afterwards.
+  private whileSpeaking = false;
+  private transient = false;
+  private windowTimer: ReturnType<typeof setTimeout> | undefined;
+  private sttPending = false;
   private commandCb: (cmd: Command, raw: string) => void = () => {};
   private utteranceCb: (text: string) => void = () => {};
   private errorCb: (msg: string) => void = () => {};
@@ -114,6 +122,12 @@ class VoiceImpl implements Voice {
     if ('speechSynthesis' in window) speechSynthesis.getVoices(); // Chrome loads its voice list lazily
     try {
       this.speaker = localStorage.getItem(SPEAKER_KEY) ?? '';
+      // Kabir is now the workout trainer's voice (it has its own picker). An app voice saved as Kabir
+      // before that split goes back to the default (Ritu) once; picking Kabir again afterwards sticks.
+      if (!localStorage.getItem(SPLIT_KEY)) {
+        if (this.speaker === 'kabir_hi_conversational') { this.speaker = ''; localStorage.removeItem(SPEAKER_KEY); }
+        localStorage.setItem(SPLIT_KEY, '1');
+      }
       this.speakerEn = localStorage.getItem(SPEAKER_KEY_EN) ?? '';
       this.pace = Number(localStorage.getItem(PACE_KEY)) || this.pace;
       if (localStorage.getItem(NUMBERS_KEY) === 'hi') this.numbers = 'hi';
@@ -196,7 +210,26 @@ class VoiceImpl implements Voice {
     }
   }
 
+  /** Open the mic while the app speaks (and AFTER_SPEECH_MS after), even when the user has not tapped it. */
+  setListenWhileSpeaking(on: boolean) {
+    this.whileSpeaking = on;
+    if (!on && this.transient) this.stopListening();
+  }
+
+  /** Close a mic that was opened only for a reply, once the user has had their chance to answer. */
+  private closeWindowLater(ms = AFTER_SPEECH_MS) {
+    clearTimeout(this.windowTimer);
+    if (!this.transient) return;
+    this.windowTimer = setTimeout(() => {
+      if (!this.transient || this.speaking) return;
+      if (this.live?.hearing || this.sttPending) return this.closeWindowLater(1000); // they are talking: wait
+      this.stopListening();
+    }, ms);
+  }
+
   startListening(mode: 'command' | 'conversation') {
+    this.transient = false; // the user asked for the mic: it stays on until they stop it
+    clearTimeout(this.windowTimer);
     if (this.wantListening && this.mode === mode) return; // already listening
     this.mode = mode;
     this.listenStart = Date.now();
@@ -210,7 +243,7 @@ class VoiceImpl implements Voice {
   /** Hands-free: keep listening until stopListening(), also while the coach talks. */
   private async startLive() {
     this.armed = true;
-    if (this.live?.running) return;
+    if (this.live) return; // already open (or opening)
     const live = new LiveMic({
       coachSpeaking: () => this.speaking,
       onSpeechStart: () => { if (this.armed && this.speaking) this.duck(true); },
@@ -238,12 +271,15 @@ class VoiceImpl implements Voice {
   private async liveUtterance(wav: ArrayBuffer) {
     if (!this.armed) { this.duck(false); return; }
     let text = '';
+    this.sttPending = true;
     try {
       const r = await fetch(`/api/diary/stt?lang=${this.lang}`, { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: wav });
       const body = await r.json();
       if (!r.ok) throw new Error(body.error ?? 'stt failed');
       text = String(body.text ?? '').trim();
+      this.sttPending = false;
     } catch (err) {
+      this.sttPending = false;
       this.duck(false);
       this.sarvam = false; // the status check brings it back when Sarvam works again
       void this.refreshStatus();
@@ -267,10 +303,13 @@ class VoiceImpl implements Voice {
     if (this.speaking) this.stopSpeaking(); // the user talked over the coach: they win
     this.duck(false);
     this.armed = false; // one answer at a time; the caller re-arms after replying
+    this.closeWindowLater(15000); // a mic opened for a reply: the next reply re-opens it; close if none comes
     this.utteranceCb(text);
   }
 
   stopListening() {
+    this.transient = false;
+    clearTimeout(this.windowTimer);
     this.armed = false;
     this.live?.stop();
     this.live = null;
@@ -325,7 +364,14 @@ class VoiceImpl implements Voice {
     const gen = ++this.speakGen;
     this.speaking = true;
     this.lastSpoken = text;
+    clearTimeout(this.windowTimer);
     if (this.live) this.armed = true; // hands-free: the user can talk over this
+    else if (this.whileSpeaking && this.sarvam && this.engine === 'sarvam') {
+      // Not hands-free, but the user may answer or interrupt this reply: listen while it plays.
+      this.transient = true;
+      this.mode = 'conversation';
+      void this.startLive();
+    }
     this.emit();
     let started = false;
     const begin = () => { if (!started) { started = true; onStart?.(); } };
@@ -340,6 +386,7 @@ class VoiceImpl implements Voice {
         this.lastSpokeAt = Date.now();
         this.emit();
         if (resume && this.wantListening) this.startRecognition();
+        this.closeWindowLater();
       }
     }
   }

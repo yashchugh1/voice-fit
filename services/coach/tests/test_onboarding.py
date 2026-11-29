@@ -80,7 +80,7 @@ def test_happy_path():
     assert s[3]["step"] == "goal_type" and "Sedentary" not in s[3]["text"] and "recomposition" in s[3]["text"]
     assert s[4]["step"] == "goal_weight_kg"
     assert s[5]["step"] == "activity" and "Sedentary" in s[5]["text"] and "Very active" in s[5]["text"]
-    assert s[6]["step"] == "confirm" and "Sahi hai" in s[6]["text"]
+    assert s[6]["step"] == "confirm" and "Kya ye sab sahi hai" in s[6]["text"]
     done = s[7]
     assert done["done"] and done["step"] == "done"
     assert done["profile"] == {"age": 30, "height_cm": 175, "weight_kg": 85, "goal_type": "lose",
@@ -196,4 +196,4 @@ def test_lone_weight_at_target_step_is_the_target():
 
 def test_everything_at_once_goes_straight_to_confirm():
     r = onboarding.step("age", "28 years, 5 foot 9, 82 kg, weight loss, target 74 kg, lightly active", {}, "en")
-    assert r["step"] == "confirm" and r["speak"].endswith("Is that right?")
+    assert r["step"] == "confirm" and r["speak"].endswith("Is all of this correct?")

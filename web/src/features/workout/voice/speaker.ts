@@ -2,6 +2,7 @@ import { getVolume } from '../../../shared/volume';
 import type { Line } from '../coach/lines';
 import { recordCoachSpeech } from './echo';
 import { FailureCounter } from './failures';
+import { getTrainerVoice } from './trainerVoice';
 
 // The coach's voice. English by default; Hinglish optional (code 'hi').
 // Uses the device's own voices (no key); with a Sarvam key, longer lines use
@@ -83,8 +84,9 @@ type Priority = 0 | 1 | 2;
 let currentPri: Priority = 0;
 let currentUntil = 0; // safety: Chrome sometimes never fires onend
 let pendingCorrection: { parts: (Line | string)[]; opts: SayOpts } | null = null;
+// What is speaking now: a browser utterance, or a token for a Sarvam clip (Hinglish trainer voice).
 // Chrome drops utterances that get garbage-collected mid-speech; keep a reference.
-let current: SpeechSynthesisUtterance | null = null;
+let current: SpeechSynthesisUtterance | object | null = null;
 
 type SayOpts = { interrupt?: boolean; rate?: number; limit?: number; loud?: boolean };
 
@@ -145,6 +147,17 @@ export function say(
     speechSynthesis.cancel();
     stopAudio();
   } else if (speechSynthesis.pending) return; // never let a queue of stale lines build up
+  // Hinglish with Sarvam: every line in the trainer's own voice (Kabir by default), from preloaded clips.
+  if (lang === 'hi' && sarvamVoice) {
+    const devText = parts.map((p) => (typeof p === 'string' ? p : p.dev)).join('. ').replace(/([.!?।])\./g, '$1');
+    playTrainerLine(devText, text, pri, opts);
+    return;
+  }
+  speakDevice(text, pri, opts);
+}
+
+/** One line through the browser's own voice (English, or when Sarvam is off). */
+function speakDevice(text: string, pri: Priority, opts: SayOpts): void {
   recordCoachSpeech(text);
   const u = new SpeechSynthesisUtterance(text);
   if (voice) {
@@ -174,6 +187,72 @@ export function say(
   speechSynthesis.speak(u);
 }
 
+// --- Hinglish trainer voice for every line ------------------------------------
+// Counts and corrections must be instant, so their clips are loaded when a set starts (prefetchTrainer);
+// anything else is fetched when first said and kept for the rest of the session.
+const clipCache = new Map<string, Promise<string | null>>();
+
+function trainerClip(text: string): Promise<string | null> {
+  const key = `${getTrainerVoice()}|${text}`;
+  const hit = clipCache.get(key);
+  if (hit) return hit;
+  const job = (async () => {
+    try {
+      const r = await fetch('/api/workout/tts', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ text, lang: 'hi', speaker: getTrainerVoice() }),
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!r.ok) return null;
+      return URL.createObjectURL(await r.blob());
+    } catch {
+      return null;
+    }
+  })();
+  job.then((url) => { if (!url) clipCache.delete(key); }); // failures are not remembered
+  clipCache.set(key, job);
+  return job;
+}
+
+/** Load the trainer's clips for lines about to be needed (rep counts, this exercise's corrections). */
+export function prefetchTrainer(lines: (Line | string)[]): void {
+  if (lang !== 'hi' || !sarvamVoice) return;
+  const texts = [...new Set(lines.map((p) => (typeof p === 'string' ? p : p.dev)))];
+  let i = 0;
+  const next = (): Promise<void> => (i < texts.length ? trainerClip(texts[i++]).then(next) : Promise.resolve());
+  for (let k = 0; k < 4; k++) void next(); // four at a time, so Sarvam is not flooded
+}
+
+function playTrainerLine(devText: string, deviceText: string, pri: Priority, opts: SayOpts): void {
+  const token = {};
+  const gen = speechGen;
+  current = token;
+  currentPri = pri;
+  currentUntil = performance.now() + 8000; // until the clip's real length is known
+  recordCoachSpeech(devText);
+  void trainerClip(devText).then((url) => {
+    if (current !== token || gen !== speechGen) return; // something newer took over
+    if (!url) { current = null; speakDevice(deviceText, pri, opts); return; } // Sarvam failed: never go silent
+    const a = new Audio(url);
+    const v = getVolume();
+    a.volume = v === 0 ? 0 : opts.loud ? Math.min(1, v + 0.2) : v * SOFT.volume;
+    audio = a;
+    a.onloadedmetadata = () => { if (current === token && Number.isFinite(a.duration)) currentUntil = performance.now() + a.duration * 1000 + 500; };
+    a.onended = a.onerror = () => {
+      if (audio === a) audio = null;
+      if (current !== token) return;
+      current = null;
+      lastEndAt = performance.now();
+      speakingUntil = lastEndAt + 400;
+      const next = pendingCorrection;
+      pendingCorrection = null;
+      if (next) setTimeout(() => say(next.parts, { ...next.opts, interrupt: true }), 250);
+    };
+    a.play().catch(() => { if (current === token) { current = null; speakDevice(deviceText, pri, opts); } });
+  });
+}
+
 // --- Sarvam voice for longer coach lines (plans, set summaries) -------------
 // Rep counts and quick cues stay on the browser voice: they must be instant.
 
@@ -201,7 +280,8 @@ async function playSarvam(text: string, gen: number): Promise<boolean> {
     const r = await fetch('/api/workout/tts', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ text, lang }),
+      // Hinglish: the trainer's own voice (Kabir unless changed in Profile). English: unchanged.
+      body: JSON.stringify({ text, lang, ...(lang === 'hi' ? { speaker: getTrainerVoice() } : {}) }),
       signal: AbortSignal.timeout(10000),
     });
     if (!r.ok) {

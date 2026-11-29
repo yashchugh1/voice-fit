@@ -65,7 +65,7 @@ const STOP = words([
 ]);
 
 const MEALS = [
-  ['breakfast', /\b(breakfast|nashta|naashta|nasta|subah)\b|(?:^|\s)(?:नाश्ता|नाश्ते|नास्ता|ब्रेकफास्ट|सुबह)(?=\s|$)/],
+  ['breakfast', /\b(breakfast|nashta|nashte|naashta|naashte|nasta|subah)\b|(?:^|\s)(?:नाश्ता|नाश्ते|नास्ता|ब्रेकफास्ट|सुबह)(?=\s|$)/],
   ['lunch', /\b(lunch|dopahar)\b|(?:^|\s)(?:लंच|दोपहर)(?=\s|$)/],
   ['dinner', /\b(dinner|raat|supper)\b|(?:^|\s)(?:डिनर|रात)(?=\s|$)/],
   ['snacks', /\b(snack|snacks|shaam)\b|(?:^|\s)(?:स्नैक|स्नैक्स|शाम)(?=\s|$)/],

@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react';
 import { api } from '../diary/api';
 import { useProfile } from '../shared/profile';
+import { DEFAULT_TRAINER_VOICE, getTrainerVoice, setTrainerVoice } from '../features/workout/voice/trainerVoice';
+import { getVolume } from '../shared/volume';
 import { voice } from '../voice';
 
 // Hinglish samples are unchanged from before; English has its own.
 const SAMPLE_HI = 'नमस्ते! मैं आपकी बोलो फिट कोच हूँ। आज आपने दो रोटी और एक कटोरी दाल खाई, कुल तीन सौ चालीस कैलोरी।';
 const SAMPLE_MIX = 'Namaste! Main aapki Bolo Fit coach hoon. Aaj aapne do roti aur ek katori dal khayi, total 340 calories.';
 const SAMPLE_EN = "Hi! I'm your Bolo Fit coach. Today you had two rotis and a bowl of dal, 340 calories in total.";
+const SAMPLE_TRAINER = 'नमस्ते! मैं आपका बोलो फ़िट ट्रेनर हूँ। चलो, आज दस स्क्वाट्स से शुरू करते हैं, मैं हर रेप देख रहा हूँ।';
 const SPEEDS = [['1', 'Normal'], ['1.2', 'A bit faster'], ['1.4', 'Fast']] as const;
 /** Each coach language starts with Ritu. */
 const DEFAULT_VOICE = { en: 'ritu_en_medical', hi: 'ritu_hi_conversation' } as const;
@@ -23,6 +26,20 @@ export default function VoicePicker() {
   const [numbers, setNumbers] = useState(voice.getNumbers());
   const [engine, setEngine] = useState(voice.getEngine());
   const voices = all.filter((v) => (v.lang ?? 'hi') === lang);
+  const trainerVoices = all.filter((v) => (v.lang ?? 'hi') === 'hi');
+  const [trainer, setTrainer] = useState(getTrainerVoice());
+
+  /** Play the trainer sample through the workout's own voice route, as a workout would. */
+  const previewTrainer = async (id = trainer) => {
+    voice.stopSpeaking();
+    try {
+      const r = await fetch('/api/workout/tts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: SAMPLE_TRAINER, lang: 'hi', speaker: id }) });
+      if (!r.ok) return;
+      const a = new Audio(URL.createObjectURL(await r.blob()));
+      a.volume = getVolume();
+      void a.play();
+    } catch { /* no sample; the choice is still saved */ }
+  };
 
   useEffect(() => { api.voices().then((r) => setAll(r.voices as VoiceOption[])).catch(() => setAll([])); }, []);
 
@@ -44,11 +61,20 @@ export default function VoicePicker() {
   return (
     <div className="voicepick">
       <label className="field">
-        <span>{lang === 'en' ? 'English voice' : 'Hinglish voice'}</span>
+        <span>App voice ({lang === 'en' ? 'English' : 'Hinglish'})</span>
         <select value={speaker} onChange={(e) => { setSpeaker(e.target.value); voice.setSpeaker(e.target.value, lang); preview(e.target.value); }}>
           {voices.map((v) => <option key={v.id} value={v.id}>{v.label} · {v.description}</option>)}
         </select>
       </label>
+      {trainerVoices.length > 0 && (
+        <label className="field">
+          <span>Workout trainer voice (Hinglish workouts)</span>
+          <select value={trainerVoices.some((v) => v.id === trainer) ? trainer : DEFAULT_TRAINER_VOICE} onChange={(e) => { setTrainer(e.target.value); setTrainerVoice(e.target.value); void previewTrainer(e.target.value); }}>
+            {trainerVoices.map((v) => <option key={v.id} value={v.id}>{v.label} · {v.description}{v.id === DEFAULT_TRAINER_VOICE ? ' (default)' : ''}</option>)}
+          </select>
+          <button type="button" className="btn btn-soft sm" style={{ justifySelf: 'start' }} onClick={() => void previewTrainer()}>▶ Play the trainer</button>
+        </label>
+      )}
       {voice.hasBrowserRecognition() && (
         <div className="field">
           <span>Listening</span>

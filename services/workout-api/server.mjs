@@ -207,6 +207,11 @@ async function handleStt(req, res) {
   return send(res, 200, { text: String(data.transcript ?? '') });
 }
 
+/** The voice asked for (a Sarvam speaker id like kabir_hi_conversational), else the server default. */
+function speakerFor(asked) {
+  return typeof asked === 'string' && /^[a-z]+(?:_[a-z]+){0,3}$/.test(asked) && asked.length <= 40 ? asked : SARVAM_SPEAKER;
+}
+
 async function handleTts(req, res) {
   if (!SARVAM_KEY) return send(res, 501, { error: 'key not set' });
   const body = await readJson(req);
@@ -219,7 +224,7 @@ async function handleTts(req, res) {
       text,
       language_code: cleanLang(body.lang) === 'hi' ? 'hi-IN' : 'en-IN',
       model: 'bulbul:v4-flash',
-      ...(SARVAM_SPEAKER ? { speaker: SARVAM_SPEAKER } : {}),
+      ...(speakerFor(body.speaker) ? { speaker: speakerFor(body.speaker) } : {}),
       speech_sample_rate: 24000,
       output_audio_codec: 'mp3',
     }),

@@ -7,7 +7,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api as diaryApi, MEALS, type Diary, type FoodEstimate, type History, type Parsed } from '../diary/api';
 import { askAgainText, bodyFatSavedText, confirmSpeech, confirmText, isYes, leftoverWords, YES, estimateOfferText, foodSkippedText, correctionOf, diaryText, langOf, loggedText, NO, PHRASE, plain, remainingText, skippedText, undoneText, DONT_KNOW, ingredientsQuestion, mixedDish, mixedDishIn, type Lang } from '../diary/replies';
-import { CANCEL, SKIP, gheePhrase, isExerciseWithoutMinutes, minutesQuestion, getRotiGhee, plan, questionText, readChoice, readGhee, retryText, rotiCount, setRotiGhee, stillWaitingText, vagueAmountPhrase, wantsAutoGhee, wantsDefault, type FoodPending as AskPending, type Step } from '../diary/followups';
+import { CANCEL, SKIP, gheePhrase, isExerciseWithoutMinutes, minutesQuestion, getRotiGhee, plan, questionText, readChoice, readMeal, readGhee, retryText, rotiCount, setRotiGhee, stillWaitingText, vagueAmountPhrase, wantsAutoGhee, wantsDefault, type FoodPending as AskPending, type Step } from '../diary/followups';
 import { coachApi, localISO, type CoachMeal } from '../coach/api';
 import { coachProfile, getProfile, goalsFrom, setProfile, useProfile, type Activity, type GoalType, type Targets } from '../shared/profile';
 import { voice, type VoiceState } from '../voice';
@@ -126,10 +126,7 @@ export function ConversationProvider({ children, fresh = false }: { children: Re
   const notesRef = useRef<string[]>([]); notesRef.current = notes;
   const onboardRef = useRef(onboard); onboardRef.current = onboard;
   const idleRounds = useRef(0);
-  // Always listening: the mic is on unless the user turned it off (mutedRef) or the workout tab has it.
-  const mutedRef = useRef(false);
-  const pausedRef = useRef(false);
-  const liveSince = useRef(0);
+  const pausedRef = useRef(false); // the workout tab has the mic
   // Follow-up questions about the meal being logged (which one, how much, ghee), asked one at a time before the confirmation.
   const askRef = useRef<{ base: AskPending; steps: Step[]; tries: number; at: number; text: string } | null>(null);
   // "30 minute walk": the walk was said without a duration, so we asked for it.
@@ -221,7 +218,9 @@ export function ConversationProvider({ children, fresh = false }: { children: Re
         setOnboard({ active: true, step: 'done', answers, from: o.from, targets: r.targets, result: r.text });
         setProfile({ age: Number(answers.age), height_cm: Number(answers.height_cm), weight_kg: Number(answers.weight_kg), goal_weight_kg: Number(answers.goal_weight_kg), goal_type: answers.goal_type as GoalType, activity: answers.activity as Activity });
         if (r.targets) await applyTargets(r.targets, Number(answers.weight_kg));
-        await reply(r.text, r.speak, 'setup'); // still listening: talking now closes the reveal and logs
+        setHandsFree(false); // setup is done: the main screen is tap-to-talk (it still listens while the plan is read out)
+        voice.stopListening();
+        await reply(r.text, r.speak, 'setup');
         return;
       }
       setOnboard({ active: true, step: r.step, answers: r.profile, from: o.from });
@@ -272,9 +271,9 @@ export function ConversationProvider({ children, fresh = false }: { children: Re
 
   const cancelOnboarding = () => {
     setOnboard({ active: false, step: null, answers: {} });
+    setHandsFree(false); // setup skipped: back to tap-to-talk
+    voice.stopListening();
     voice.stopSpeaking();
-    onboardRef.current = { active: false, step: null, answers: {} };
-    goLive(); // setup skipped: the mic stays on for logging
   };
 
   // ------------------------------------------------------------ the main path
@@ -331,7 +330,12 @@ export function ConversationProvider({ children, fresh = false }: { children: Re
     let items = [...a.base.items];
     let ok = false;
 
-    if (step.kind === 'choice') {
+    let meal = a.base.meal;
+    if (step.kind === 'meal') {
+      const m = readMeal(said);
+      if (m) { meal = m; ok = true; }
+      else if (wantsDefault(said)) ok = true; // "you pick": keep the guess from the time of day
+    } else if (step.kind === 'choice') {
       const i = items[step.idx];
       const alts = (i.alternatives ?? []).slice(0, 2);
       const pick = wantsDefault(said) ? -1 : readChoice(said, alts);
@@ -370,7 +374,7 @@ export function ConversationProvider({ children, fresh = false }: { children: Re
       a.tries += 1;
       return await say2((l) => retryText(step, l), lang, 'diary');
     }
-    askRef.current = { ...a, base: { ...a.base, items }, steps: a.steps.slice(1), tries: 0, at: Date.now() };
+    askRef.current = { ...a, base: { ...a.base, meal, items }, steps: a.steps.slice(1), tries: 0, at: Date.now() };
     return await askNext(lang);
   }
 
@@ -549,7 +553,7 @@ export function ConversationProvider({ children, fresh = false }: { children: Re
             const est = await diaryApi.estimateFood(unknown.raw, recent ? `${text} (earlier: ${recent})`.slice(0, 400) : text).catch(() => null);
             if (est) {
               // "add it to dinner" means nothing without the chat before it, so the re-run after "yes" names the food.
-              const rerun = text.toLowerCase().includes(unknown.raw.toLowerCase()) ? text : `add ${est.name} to ${p.meal}`;
+              const rerun = text.toLowerCase().includes(unknown.raw.toLowerCase()) ? text : readMeal(text) ? `add ${est.name} to ${p.meal}` : `add ${est.name}`;
               pendingFoodRef.current = { def: est, text: rerun };
               return await say2((l) => estimateOfferText(est, l), lang, 'diary');
             }
@@ -557,6 +561,11 @@ export function ConversationProvider({ children, fresh = false }: { children: Re
           if (!resolved.length) return await say2((l) => askAgainText(bad[0], l), lang);
           let next = { ...p, items: resolved };
           // Questions only for a fresh sentence (not the re-run after a food was just saved), and only when worth asking.
+          // The re-run after a food was just saved still asks the meal when none was said.
+          if (replay && !readMeal(text)) {
+            askRef.current = { base: next, steps: [{ kind: 'meal' }], tries: 0, at: Date.now(), text };
+            return await say2((l) => questionText({ kind: 'meal' }, next.items, l), lang, 'diary');
+          }
           if (!replay) {
             const steps = plan(next, text, getRotiGhee());
             if (steps.length) {
@@ -675,35 +684,14 @@ export function ConversationProvider({ children, fresh = false }: { children: Re
     return () => voice.stopListening();
   }, []);
 
-  /** Turn hands-free listening on, unless the user muted it, the workout has the mic, or setup wants a tap. */
-  function goLive() {
-    if (mutedRef.current || pausedRef.current || onboardRef.current.step === 'lang') return;
-    // Browsers only allow the audio we need after the user has tapped the page once.
-    const ua = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation;
-    if (ua && !ua.hasBeenActive) return;
-    if (handsFreeRef.current && voice.getEngine() === 'sarvam') { voice.startListening('conversation'); return; }
-    setError(''); setNotice('');
-    idleRounds.current = 0;
-    liveSince.current = Date.now();
-    setHandsFree(true);
-    if (!voice.isSpeaking()) voice.startListening('conversation');
-  }
-  const goLiveRef = useRef(goLive); goLiveRef.current = goLive;
-
-  // The first tap anywhere on the page turns listening on (and again after an error turned it off).
-  useEffect(() => {
-    const onGesture = () => { if (!handsFreeRef.current) setTimeout(() => goLiveRef.current(), 0); };
-    window.addEventListener('pointerdown', onGesture);
-    window.addEventListener('keydown', onGesture);
-    return () => { window.removeEventListener('pointerdown', onGesture); window.removeEventListener('keydown', onGesture); };
-  }, []);
-
   const pauseVoice = useCallback((paused: boolean) => {
     if (paused === pausedRef.current) return;
     pausedRef.current = paused;
+    voice.setListenWhileSpeaking(!paused); // the workout has its own voice and mic
     if (paused) { setHandsFree(false); voice.stopListening(); voice.stopSpeaking(); }
-    else goLiveRef.current();
   }, []);
+  // Main screen: the mic is on after a tap on it, and while the app is talking (to answer or interrupt).
+  useEffect(() => { voice.setListenWhileSpeaking(true); }, []);
 
   const toggleMic = useCallback(() => {
     if (voice.isSpeaking()) {
@@ -714,12 +702,9 @@ export function ConversationProvider({ children, fresh = false }: { children: Re
       return;
     }
     if (handsFreeRef.current) {
-      if (Date.now() - liveSince.current < 500) return; // this same tap just turned it on
-      mutedRef.current = true; // the user turned it off: stays off until they tap the mic again
       setHandsFree(false);
       voice.stopListening();
     } else {
-      mutedRef.current = false;
       setError(''); setNotice('');
       idleRounds.current = 0;
       setHandsFree(true);

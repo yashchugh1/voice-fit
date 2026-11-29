@@ -7,13 +7,14 @@
 //
 // Asked:   which one (two foods that sound alike: plain or masala dosa), how much (amount not said, one
 //          question for several foods), ghee on roti (asked once, then remembered).
-// Not asked on purpose: sugar in chai, oil in a sabzi, boiled or fried egg, brand, meal type (the confirmation
-//          shows it and a correction fixes it), water amounts (a glass is the default).
-import type { Parsed, ParsedItem } from './api';
+// Always asked when not said: which meal (breakfast, lunch, snacks, dinner). It comes first and does not count
+//          toward MAX_STEPS; the time of day is only a guess and logging to the wrong meal annoys people.
+// Not asked on purpose: sugar in chai, oil in a sabzi, boiled or fried egg, brand, water amounts (a glass is the default).
+import type { Meal, Parsed, ParsedItem } from './api';
 import { DONT_KNOW, type Lang } from './replies';
 
 export type FoodPending = Extract<Parsed, { intent: 'log_food' }>;
-export type Step = { kind: 'choice'; idx: number } | { kind: 'amount'; idx: number[] } | { kind: 'ghee' };
+export type Step = { kind: 'meal' } | { kind: 'choice'; idx: number } | { kind: 'amount'; idx: number[] } | { kind: 'ghee' };
 export type GheePref = 'ghee' | 'dry';
 
 export const MIN_KCAL = 60;
@@ -28,6 +29,21 @@ const LOTS = /zyada|jyada|bahut|more|extra|large|big|full|lots|ज़्या�
 const WITH_GHEE = /ghee|घी|haan|\bha\b|yes|yeah|with|saath|साथ|thod[aei]|little|zyada|jyada|butter|oil|\btel\b|हाँ|हां|हा\b|तेल/i;
 const NO_GHEE = /nahi|nahin|\bno\b|bina|without|dry|sukh[ia]|plain|नहीं|नही|बिना|सूख/i;
 
+// Same meal words as the diary parser, so "raat ko 2 roti" is not asked again.
+const MEAL_WORDS: [Meal, RegExp][] = [
+  ['breakfast', /\b(breakfast|nashta|nashte|naashta|naashte|nasta|subah|morning)\b|नाश्ता|नाश्ते|नास्ता|ब्रेकफ़ास्ट|ब्रेकफास्ट|सुबह/i],
+  ['lunch', /\b(lunch|dopahar|afternoon)\b|लंच|दोपहर/i],
+  ['dinner', /\b(dinner|raat|supper|night)\b|डिनर|रात/i],
+  ['snacks', /\b(snack|snacks|shaam|evening)\b|स्नैक|शाम/i],
+];
+/** The meal named in a sentence or an answer ("lunch", "raat ko", "1" = breakfast), or null. */
+export function readMeal(text: string): Meal | null {
+  const hit = MEAL_WORDS.find(([, re]) => re.test(text));
+  if (hit) return hit[0];
+  const n = /^\s*([1-4])\s*[.!]?\s*$/.exec(text); // only a bare "4" is an option number; "4 parathe" is not
+  return n ? (['breakfast', 'lunch', 'snacks', 'dinner'] as Meal[])[Number(n[1]) - 1] : null;
+}
+
 const norm = (s: string) => s.toLowerCase().replace(/[.,!?।"'()/]/g, ' ').replace(/\s+/g, ' ').trim();
 
 /** Which questions to ask for this meal, most useful first. Empty means just confirm. */
@@ -40,7 +56,8 @@ export function plan(p: FoodPending, text: string, rotiGhee?: GheePref): Step[] 
   if (unsaid.length) steps.push({ kind: 'amount', idx: unsaid });
   const rotis = p.items.some((i) => i.foodId === 'roti');
   if (!rotiGhee && rotis && !p.items.some((i) => i.foodId === 'ghee') && !GHEE_SAID.test(text)) steps.push({ kind: 'ghee' });
-  return steps.slice(0, MAX_STEPS);
+  const meal: Step[] = readMeal(text) ? [] : [{ kind: 'meal' }];
+  return [...meal, ...steps.slice(0, MAX_STEPS)];
 }
 
 /** Does the habit we remember (ghee on roti) apply to this sentence? */
@@ -64,6 +81,10 @@ function howMuchHint(i: ParsedItem, lang: Lang): string {
 }
 
 export function questionText(step: Step, items: ParsedItem[], lang: Lang): string {
+  if (step.kind === 'meal') return t3(lang,
+    'Which meal should I add it to: breakfast, lunch, snacks or dinner?',
+    'Kis meal mein add karun: breakfast, lunch, snacks ya dinner?',
+    'किस मील में ऐड करूँ: ब्रेकफ़ास्ट, लंच, स्नैक्स या डिनर?');
   if (step.kind === 'choice') {
     const [a, b] = items[step.idx].alternatives!;
     const k = (x: { kcal?: number }) => (x.kcal ? ` (${x.kcal} kcal)` : '');
@@ -90,6 +111,7 @@ export function questionText(step: Step, items: ParsedItem[], lang: Lang): strin
 }
 
 export function retryText(step: Step, lang: Lang): string {
+  if (step.kind === 'meal') return t3(lang, 'Sorry, breakfast, lunch, snacks or dinner?', 'Maaf kijiye, breakfast, lunch, snacks ya dinner?', 'माफ़ कीजिए, ब्रेकफ़ास्ट, लंच, स्नैक्स या डिनर?');
   if (step.kind === 'ghee') return t3(lang, 'Sorry, with ghee or dry?', 'Maaf kijiye, ghee ke saath ya sukhi?', 'माफ़ कीजिए, घी के साथ या सूखी?');
   if (step.kind === 'choice') return t3(lang, 'Sorry, the first one or the second one?', 'Maaf kijiye, pehla ya doosra?', 'माफ़ कीजिए, पहला या दूसरा?');
   return t3(lang, 'Sorry, how much? Or say skip.', 'Maaf kijiye, kitna? Ya bolein skip.', 'माफ़ कीजिए, कितना? या बोलिए skip।');

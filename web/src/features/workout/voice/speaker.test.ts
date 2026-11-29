@@ -24,7 +24,7 @@ vi.stubGlobal('window', { speechSynthesis: synth });
 vi.stubGlobal('speechSynthesis', synth);
 vi.stubGlobal('SpeechSynthesisUtterance', FakeUtterance);
 
-const { say, stopSpeaking, priorityOf } = await import('./speaker');
+const { say, stopSpeaking, priorityOf, setCoachLang, setSarvamVoice } = await import('./speaker');
 const correction = { en: 'Sit a little lower.', roman: 'x', dev: 'x' };
 const praise = { en: "That's it!", roman: 'x', dev: 'x' };
 
@@ -70,5 +70,32 @@ describe('speaker priorities', () => {
     say(['3'], { interrupt: true });
     say([correction], { interrupt: true, loud: true });
     expect(spoken.map((u) => u.text)).toEqual(['3', 'Sit a little lower.']);
+  });
+});
+
+describe('Hinglish trainer voice', () => {
+  it('speaks every line, even a rep count, through Sarvam with Kabir; English stays on the browser voice', async () => {
+    vi.useRealTimers();
+    const calls: { text: string; lang: string; speaker?: string }[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, init: { body: string }) => {
+      calls.push(JSON.parse(init.body));
+      return { ok: false } as Response; // no audio: falls back to the browser voice
+    }));
+    stopSpeaking();
+    spoken.length = 0;
+    setSarvamVoice(true);
+    setCoachLang('hi');
+    say(['5'], { interrupt: true });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(calls[0]).toMatchObject({ text: '5', lang: 'hi', speaker: 'kabir_hi_conversational' });
+    expect(spoken.map((u) => u.text)).toEqual(['5']); // Sarvam failed: the browser voice still says it
+
+    calls.length = 0;
+    stopSpeaking();
+    setCoachLang('en');
+    say(['6'], { interrupt: true });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(calls).toEqual([]);
+    setSarvamVoice(false);
   });
 });

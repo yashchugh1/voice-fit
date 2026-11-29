@@ -6,6 +6,7 @@ import { ACTIVITIES, GOALS } from '../shared/profile';
 import { Icon, micLabel, Orb } from '../ui/kit';
 import { go } from '../shell/App';
 import PlanReveal from './PlanReveal';
+import { splitQuestion } from './onboardingText';
 
 const STEPS = ['age', 'height_cm', 'weight_kg', 'goal_type', 'goal_weight_kg', 'activity', 'confirm'];
 const STEP_LABEL: Record<string, string> = { age: 'Age', height_cm: 'Height', weight_kg: 'Weight', goal_type: 'Goal', goal_weight_kg: 'Goal weight', activity: 'Activity', confirm: 'Confirm', fix: 'Fix' };
@@ -23,6 +24,8 @@ export default function Onboarding() {
   const recent = c.log.slice(c.onboard.from ?? 0);
   const question = [...recent].reverse().find((m) => m.who === 'coach' && m.tag === 'setup')?.text;
   const lastAnswer = [...recent].reverse().find((m) => m.who === 'you')?.text;
+  const hasCards = step === 'goal_type' || step === 'activity';
+  const q = splitQuestion(question ?? '', hasCards);
   const status = micLabel(c.vstate, c.handsFree, c.thinking, c.notice);
 
   useEffect(() => {
@@ -110,10 +113,12 @@ export default function Onboarding() {
             </div>
           )}
           <p className="eyebrow">{STEP_LABEL[step] ?? 'Setup'}</p>
-          <h2 id="onb-q" className="onb-q" aria-live="polite">{question ?? 'One moment…'}</h2>
-          <p className="onb-example">Try saying: {EXAMPLE[step] ?? '“yes”'}</p>
+          {q.ack && <p className="onb-ack">{q.ack}</p>}
+          <h2 id="onb-q" className="onb-q" aria-live="polite">{q.ask || 'One moment…'}</h2>
+          {q.hint && <p className="onb-example">{q.hint}</p>}
+          <p className="onb-example">{hasCards ? 'Tap one, or say it.' : <>Try saying: {EXAMPLE[step] ?? '“yes”'}</>}</p>
           {lastAnswer && <p className="onb-heard">You said: “{lastAnswer}”</p>}
-          {(step === 'goal_type' || step === 'activity') && (
+          {hasCards && (
             <ul className="choices">
               {(step === 'goal_type' ? GOALS : ACTIVITIES).map((o, i) => (
                 <li key={o.id}>
@@ -132,7 +137,7 @@ export default function Onboarding() {
           )}
         </div>
         <div className="onb-mic">
-          <Orb state={c.vstate} active={c.handsFree} onClick={c.toggleMic} size="xl" disabled={c.caps ? !c.caps.recognition : false} label={status} />
+          <Orb state={c.vstate} active={c.handsFree} onClick={c.toggleMic} size={hasCards ? 'lg' : 'xl'} disabled={c.caps ? !c.caps.recognition : false} label={status} />
           <p className="onb-status" aria-live="polite">{status}</p>
         </div>
         {c.error && <p className="alert" role="alert">{c.error}</p>}

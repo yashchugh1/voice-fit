@@ -10,9 +10,9 @@ import { loadPoseModel, POSE_CONNECTIONS, PoseRunner, type PoseFrame } from '../
 import { CueThrottle } from '../coach/cueThrottle';
 import { FRAMING_LINES, LINES } from '../coach/lines';
 import { CoachPolicy, type Decision } from '../coach/policy';
-import { faultCopy, PRESET_CUES } from '../coach/faults';
+import { FAULT_PRIORITY, faultCopy, PRESET_CUES } from '../coach/faults';
 import { SetRecorder, summaryLines, topFault } from '../coach/summary';
-import { say, sayLong, stopSpeaking, resetSpeechMemory, getCoachLang } from '../voice/speaker';
+import { say, sayLong, stopSpeaking, resetSpeechMemory, getCoachLang, prefetchTrainer } from '../voice/speaker';
 import { StallWatcher } from '../coach/stall';
 import { aiCueDetail } from '../coach/coachApi';
 import type { Command } from '../voice/commands';
@@ -90,6 +90,14 @@ export function Workout({
   const stallRef = useRef(new StallWatcher(exercise));
   const prevLmsRef = useRef<{ pts: { x: number; y: number }[]; t: number } | null>(null);
   useEffect(() => resetSpeechMemory(), []);
+  // Hinglish: load the trainer's voice for what this set will need, so counts and corrections play at once.
+  useEffect(() => {
+    const counts = Array.from({ length: 30 }, (_, i) => String(i + 1));
+    const fixes = FAULT_PRIORITY.flatMap((f) => [faultCopy(exercise, f).cue, faultCopy(exercise, f).why]);
+    const preset = PRESET_CUES[exercise];
+    const common = Object.values(LINES).filter((l): l is (typeof LINES)[keyof typeof LINES] & { dev: string } => typeof l === 'object' && l !== null && 'dev' in l);
+    prefetchTrainer([...counts, ...fixes, ...Object.values(FRAMING_LINES), ...(preset ? [preset] : []), ...common]);
+  }, [exercise]);
   const liveSinceRef = useRef<number | null>(null);
   const lastRepFaultyRef = useRef(false); // skeleton stays red until a clean rep
   const lastBottomRef = useRef<number | null>(null);
