@@ -18,7 +18,7 @@ const NOTE_TEXT: Record<string, string> = {
   raised_to_floor: 'Your target is raised to the safe minimum.',
 };
 
-interface Status { coach?: { llm: boolean; model: string | null }; diary?: { sarvam: boolean; llm: boolean }; workout?: { llm: boolean; sarvam: boolean } }
+interface Status { coach?: { llm: boolean; model: string | null }; diary?: { sarvam: boolean; llm: boolean; sarvamIssue?: 'no_credits' | 'bad_key' }; workout?: { llm: boolean; sarvam: boolean } }
 
 export default function Profile() {
   const p = useProfile();
@@ -220,7 +220,7 @@ export default function Profile() {
           <ul className="status">
             <li><span className={`dot ${status.coach?.llm ? 'on' : ''}`} />AI coach {status.coach?.llm ? `(${status.coach.model})` : '— rules mode'}</li>
             <li><span className={`dot ${status.diary?.llm ? 'on' : ''}`} />Diary brain {status.diary?.llm ? 'AI' : '— phrase rules'}</li>
-            <li><span className={`dot ${status.diary?.sarvam ? 'on' : ''}`} />Sarvam voice {status.diary?.sarvam ? 'on' : '— browser voice'}</li>
+            <li><span className={`dot ${status.diary?.sarvam ? 'on' : ''}`} />Sarvam voice {status.diary?.sarvam ? 'on' : status.diary?.sarvamIssue === 'no_credits' ? '— out of credits, using the browser voice' : status.diary?.sarvamIssue === 'bad_key' ? '— key rejected, using the browser voice' : '— browser voice'}</li>
             <li><span className={`dot ${status.workout?.llm ? 'on' : ''}`} />Workout planner {status.workout?.llm ? 'AI' : '— offline planner'}</li>
           </ul>
           <p className="muted small">Diet and fitness guidance only, not medical advice. If you have allergies, always read the label.</p>

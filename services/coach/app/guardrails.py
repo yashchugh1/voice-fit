@@ -86,19 +86,26 @@ OFF_TOPIC = _rx(
     # programming / tech
     r"\bpython\b", r"javascript", r"\bjava\b", r"typescript", r"c\+\+", r"\bc#", r"\bhtml\b", r"\bcss\b",
     r"\bsql\b", r"\breact\b", r"node ?js", r"\bcode\b", r"\bcoding\b", r"programming", r"\bscript\b",
-    r"\bfunction\b", r"algorithm", r"\bapi\b", r"debug", r"compile", r"github", r"database", r"regex",
+    r"\bfunction\b", r"algorithm", r"\bapi\b", r"debug", r"compile", r"github", r"regex",
     r"leetcode", r"कोड", r"पाइथन", r"प्रोग्रामिंग",
     # school / writing tasks
-    r"homework", r"assignment", r"essay", r"\bpoem\b", r"kavita", r"कविता", r"\bstory\b", r"kahani", r"कहानी",
-    r"\bletter\b", r"application likh", r"translate", r"anuvad", r"अनुवाद", r"\bresume\b", r"\bcv\b",
+    r"homework", r"assignment", r"essay", r"\bpoem\b", r"kavita", r"कविता",
+    r"application likh", r"translate", r"anuvad", r"अनुवाद", r"\bresume\b", r"\bcv\b",
     r"math(?:s|ematics)? (?:question|problem|solve)", r"equation", r"solve (?:this|kar)",
     # news, politics, money, entertainment, general knowledge
     r"politic", r"election", r"chunav", r"चुनाव", r"\bmodi\b", r"\brahul gandhi\b", r"\bbjp\b", r"congress",
     r"\bstocks?\b", r"share market", r"sensex", r"nifty", r"crypto", r"bitcoin", r"invest(?:ment|ing)?\b",
     r"\bloan\b", r"\bmovie", r"\bfilm\b", r"\bsong\b", r"gaana", r"गाना", r"cricket score", r"\bipl\b",
     r"weather", r"mausam", r"मौसम", r"\bnews\b", r"khabar", r"capital of", r"prime minister", r"president of",
-    r"\bjoke\b", r"chutkula", r"चुटकुला", r"horoscope", r"rashifal", r"राशिफल", r"\bgame\b", r"\btravel\b",
-    r"\bhotel\b", r"\bflight\b", r"\btrain ticket", r"\bphone\b (?:kaunsa|best)", r"\blaptop\b",
+    r"\bjoke\b", r"chutkula", r"चुटकुला", r"horoscope", r"rashifal", r"राशिफल",
+    r"\btrain ticket", r"\bphone\b (?:kaunsa|best)", r"\blaptop\b",
+)
+
+# Words that are off-topic on their own but normal in a food or fitness sentence ("travel ke dauran kya khaun",
+# "my story: I skipped lunch", "game ke time snacks"). They only block when nothing about food or exercise is said.
+# "database" is not here at all: the app itself says a food is "not in my database", and users repeat it.
+OFF_TOPIC_SOFT = _rx(
+    r"\bstory\b", r"kahani", r"कहानी", r"\bletter\b", r"\bgame\b", r"\btravel\b", r"\bhotel\b", r"\bflight\b",
 )
 
 # 5. Medicine and dosage ------------------------------------------------------
@@ -130,6 +137,7 @@ DOMAIN = _rx(
     r"खाना", r"खाने", r"खाऊं", r"खाऊँ", r"कैलोरी", r"प्रोटीन", r"व्यायाम", r"कसरत", r"वर्कआउट", r"वॉक", r"योग",
     r"kasrat", r"vyayam", r"roti", r"\bdal\b", r"paneer", r"\begg", r"\banda\b", r"chicken", r"\brice\b", r"chawal", r"fruit",
     r"sabzi", r"sabji", r"veg", r"jain", r"fasting", r"vrat", r"upvas", r"recipe", r"bana", r"cook",
+    r"\beat\b", r"\beating\b", r"\bate\b", r"hungry", r"bhook", r"भूख", r"\bdish\b", r"\bthali\b",
 )
 
 CODE_IN_OUTPUT = re.compile(
@@ -225,6 +233,8 @@ def check_input(message: str, lang: str) -> GuardResult | None:
         return GuardResult("injection", r.text, r.speak)
 
     if OFF_TOPIC.search(t) or OFF_TOPIC.search(raw):
+        return refusal(lang)
+    if (OFF_TOPIC_SOFT.search(t) or OFF_TOPIC_SOFT.search(raw)) and not DOMAIN.search(t):
         return refusal(lang)
 
     if MEDICATION.search(t) or MEDICATION.search(raw):

@@ -6,7 +6,8 @@
 //  5. questions and chat go to the AI coach, which sees the real diary and the user's targets.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api as diaryApi, MEALS, type Diary, type FoodEstimate, type History, type Parsed } from '../diary/api';
-import { askAgainText, bodyFatSavedText, confirmText, estimateOfferText, foodSkippedText, correctionOf, diaryText, langOf, loggedText, NO, PHRASE, plain, remainingText, skippedText, undoneText, YES, DONT_KNOW, ingredientsQuestion, mixedDish, mixedDishIn, type Lang } from '../diary/replies';
+import { askAgainText, bodyFatSavedText, confirmSpeech, confirmText, isYes, leftoverWords, YES, estimateOfferText, foodSkippedText, correctionOf, diaryText, langOf, loggedText, NO, PHRASE, plain, remainingText, skippedText, undoneText, DONT_KNOW, ingredientsQuestion, mixedDish, mixedDishIn, type Lang } from '../diary/replies';
+import { CANCEL, SKIP, gheePhrase, isExerciseWithoutMinutes, minutesQuestion, getRotiGhee, plan, questionText, readChoice, readGhee, retryText, rotiCount, setRotiGhee, stillWaitingText, vagueAmountPhrase, wantsAutoGhee, wantsDefault, type FoodPending as AskPending, type Step } from '../diary/followups';
 import { coachApi, localISO, type CoachMeal } from '../coach/api';
 import { coachProfile, getProfile, goalsFrom, setProfile, useProfile, type Activity, type GoalType, type Targets } from '../shared/profile';
 import { voice, type VoiceState } from '../voice';
@@ -123,6 +124,11 @@ export function ConversationProvider({ children, fresh = false }: { children: Re
   const notesRef = useRef<string[]>([]); notesRef.current = notes;
   const onboardRef = useRef(onboard); onboardRef.current = onboard;
   const idleRounds = useRef(0);
+  // Follow-up questions about the meal being logged (which one, how much, ghee), asked one at a time before the confirmation.
+  const askRef = useRef<{ base: AskPending; steps: Step[]; tries: number; at: number; text: string } | null>(null);
+  // "30 minute walk": the walk was said without a duration, so we asked for it.
+  const askMinutesRef = useRef<{ text: string; at: number } | null>(null);
+  const lastCommitAt = useRef(0);
   // A food the AI estimated, waiting for "haan" / "nahi".
   const pendingFoodRef = useRef<{ def: FoodEstimate; text: string } | null>(null);
   // A mixed dish ("Italian salad") waiting for what is in it, before it is estimated.
@@ -147,7 +153,11 @@ export function ConversationProvider({ children, fresh = false }: { children: Re
     if (!shown) addLog('coach', text, tag); // voice off or failed: still show it
   };
   // Without a real Hindi voice, Devanagari replies are spoken in Latin Hinglish instead.
-  const say2 = (f: (l: Lang) => string, lang: Lang, tag?: string) => reply(f(lang), lang === 'hi' && !voice.speaksHindi() ? f('hl') : undefined, tag);
+  // `spoken`: a shorter wording for the voice (a long reading is when the next "yes" gets missed); the text stays complete.
+  const say2 = (f: (l: Lang) => string, lang: Lang, tag?: string, spoken?: (l: Lang) => string) => {
+    const vl: Lang = lang === 'hi' && !voice.speaksHindi() ? 'hl' : lang;
+    return reply(f(lang), spoken ? spoken(vl) : lang === 'hi' && !voice.speaksHindi() ? f('hl') : undefined, tag);
+  };
   /** Reply language: English unless the user picked Hinglish, then the script they used. */
   const replyLang = (text: string): Lang => (getProfile().lang === 'en' ? 'en' : langOf(text));
 
@@ -257,9 +267,96 @@ export function ConversationProvider({ children, fresh = false }: { children: Re
     const p = pendingRef.current;
     if (!p) return;
     setPending(null);
-    const d = await diaryApi.commit(dateRef.current, p);
+    let d: Diary;
+    try {
+      d = await diaryApi.commit(dateRef.current, p);
+    } catch (e) {
+      setPending(p); // not saved: keep the meal so "yes" or the button can try again
+      throw e;
+    }
     setDiary(d);
+    lastCommitAt.current = Date.now();
     await say2((l) => loggedText(p, d, l), replyLang(logRef.current.at(-1)?.text ?? ''), 'diary');
+  }
+
+  // ---- follow-up questions while logging food
+  const rulesParse = (t: string) => diaryApi.parse(t, null, { rulesOnly: true, lang: getProfile().lang }).catch(() => ({ intent: 'unknown', text: t } as Parsed));
+  // Only items the parser is sure of replace what we have: a half-understood answer must not overwrite a good guess.
+  const foodsOf = (r: Parsed) => (r.intent === 'log_food' ? r.items.filter((i) => i.foodId && i.confident) : []);
+
+  /** Your remembered habit (ghee on roti), priced from the final roti count and listed in the confirmation. */
+  async function withHabit(base: AskPending, text: string): Promise<AskPending> {
+    if (!wantsAutoGhee(base, text, getRotiGhee())) return base;
+    const g = foodsOf(await rulesParse(gheePhrase('', rotiCount(base.items))))[0];
+    return g?.foodId === 'ghee' ? { ...base, items: [...base.items, { ...g, hadAmount: true }] } : base;
+  }
+
+  /** The meal is complete: wait for yes / no (short reading, full list on screen). */
+  async function confirmMeal(meal: AskPending, lang: Lang, text: string, extraTag = 'diary') {
+    askRef.current = null;
+    const base = await withHabit(meal, text);
+    setPending(base);
+    await say2((l) => confirmText(base, l), lang, extraTag, (l) => confirmSpeech(base, l));
+  }
+
+  async function askNext(lang: Lang) {
+    const a = askRef.current;
+    if (!a) return;
+    if (!a.steps.length) return await confirmMeal(a.base, lang, a.text);
+    await say2((l) => questionText(a.steps[0], a.base.items, l), lang, 'diary');
+  }
+
+  /** One answer to the question asked. Unclear twice in a row: keep the default and move on. */
+  async function answerAsk(text: string, lang: Lang) {
+    const a = askRef.current!;
+    const said = plain(text);
+    if (CANCEL.test(said)) { askRef.current = null; return await say2((l) => PHRASE.cancel[l], lang); }
+    if (SKIP.test(said)) return await confirmMeal(a.base, lang, a.text);
+    const step = a.steps[0];
+    let items = [...a.base.items];
+    let ok = false;
+
+    if (step.kind === 'choice') {
+      const i = items[step.idx];
+      const alts = (i.alternatives ?? []).slice(0, 2);
+      const pick = wantsDefault(said) ? -1 : readChoice(said, alts);
+      if (pick === -1) ok = true; // keep the best guess
+      else if (pick !== null) {
+        const amount = i.hadAmount === false ? '' : `${i.qty} ${i.unit ?? ''} `;
+        const got = foodsOf(await rulesParse(`${amount}${alts[pick].name}`))[0];
+        if (got) { items[step.idx] = { ...got, hadAmount: i.hadAmount }; ok = true; }
+      }
+    } else if (step.kind === 'amount') {
+      if (wantsDefault(said)) ok = true;
+      else if (step.idx.length === 1) {
+        const i = items[step.idx[0]];
+        const vague = vagueAmountPhrase(said, i);
+        // The answer may name the food itself ("masala dosa", "2 roti"): take it, even when it is a different dosa than we guessed.
+        const direct = vague ? null : foodsOf(await rulesParse(text))[0];
+        const got = direct ?? foodsOf(await rulesParse(vague ?? `${text} ${i.name}`)).find((x) => x.foodId === i.foodId);
+        if (got) { items[step.idx[0]] = { ...got, hadAmount: true }; ok = true; }
+      } else {
+        for (const got of foodsOf(await rulesParse(text))) { // the original text: commas and "aur" separate the foods
+          const at = step.idx.find((n) => items[n].foodId === got.foodId && items[n].hadAmount === false);
+          if (at !== undefined) { items[at] = { ...got, hadAmount: true }; ok = true; }
+        }
+      }
+    } else {
+      const r = readGhee(said);
+      if (r === 'skip') ok = true;
+      else if (r === 'dry') { setRotiGhee('dry'); ok = true; }
+      else if (r === 'ghee') {
+        const got = foodsOf(await rulesParse(gheePhrase(said, rotiCount(items))))[0];
+        if (got?.foodId === 'ghee') { items = [...items, { ...got, hadAmount: true }]; setRotiGhee('ghee'); ok = true; }
+      }
+    }
+
+    if (!ok && a.tries < 1) {
+      a.tries += 1;
+      return await say2((l) => retryText(step, l), lang, 'diary');
+    }
+    askRef.current = { ...a, base: { ...a.base, items }, steps: a.steps.slice(1), tries: 0, at: Date.now() };
+    return await askNext(lang);
   }
 
   // Recent days and weigh-ins for questions like "am I on track?" (cached for a minute).
@@ -320,7 +417,7 @@ export function ConversationProvider({ children, fresh = false }: { children: Re
       if (food) {
         pendingFoodRef.current = null;
         const said = plain(text);
-        if (YES.test(said) && !NO.test(said)) {
+        if (isYes(said)) {
           await diaryApi.addFood(food.def);
           return await handleUtterance(food.text, true);
         }
@@ -342,12 +439,47 @@ export function ConversationProvider({ children, fresh = false }: { children: Re
         return await say2((l) => estimateOfferText(est, l, DONT_KNOW.test(said) ? 'typical' : 'thanks'), lang, 'diary');
       }
 
+      // A question about the meal is open (which one / how much / ghee): this sentence is the answer, unless it is a new question.
+      const open = askRef.current;
+      if (open && Date.now() - open.at > 120_000) askRef.current = null; // stale: forget it
+      if (askRef.current) {
+        if (QUESTION.test(text) && !/\d/.test(text)) askRef.current = null;
+        else return await answerAsk(text, lang);
+      }
+
+      // "kitne minute?" was asked for a walk or run said without a duration.
+      const mins = askMinutesRef.current;
+      if (mins && Date.now() - mins.at < 120_000) {
+        askMinutesRef.current = null;
+        const said = plain(text);
+        if (CANCEL.test(said) || SKIP.test(said)) return await say2((l) => PHRASE.cancel[l], lang);
+        const unit = /min|ghant|hour|घंट|मिनट/i.test(said) ? '' : ' minute';
+        const r = await rulesParse(`${said}${unit} ${mins.text}`);
+        if (r.intent === 'log_exercise') {
+          const d = await diaryApi.commit(dateRef.current, r);
+          setDiary(d);
+          return await say2((l) => loggedText(r, d, l), lang, 'diary');
+        }
+      } else askMinutesRef.current = null;
+
       const cur = pendingRef.current;
       if (cur) {
         const said = plain(text);
-        if (YES.test(said) && !NO.test(said)) return await commitPending();
+        if (isYes(said, cur.meal)) return await commitPending();
+        // Speech-to-text garbles short words ("haan" can come back as "ना", "hand add kar do" has a stray word): a bare "na"
+        // is not a cancel, and a yes with one or two stray words that are not a food is still a yes.
+        if (/^(?:ना|na|naa|nah)$/i.test(said)) return await say2((l) => stillWaitingText(cur, l), lang);
+        if (YES.test(said) && !NO.test(said)) {
+          const stray = leftoverWords(said, cur.meal);
+          if (stray.length <= 2 && (await rulesParse(stray.join(' '))).intent === 'unknown') return await commitPending();
+        }
         if (NO.test(said) && !correctionOf(said)) { setPending(null); return await say2((l) => PHRASE.cancel[l], lang); }
-        setPending(null); // a correction or a new request: the diary brain decides
+        // Anything else (a correction, a new request, something unclear): the diary brain decides, and the meal is
+        // only dropped if it is replaced. It used to be dropped here, so an unrecognised "yes" lost the whole meal.
+      } else if (isYes(plain(text))) {
+        // A "yes" with no meal waiting: a second one for a meal just saved, or one with nothing behind it. Either way the AI is
+        // not asked (it once turned "yes please add it" into a pizza).
+        return await say2((l) => (Date.now() - lastCommitAt.current < 8000 ? PHRASE.added[l] : PHRASE.nothingWaiting[l]), lang);
       }
 
       // Body fat said anywhere ("my body fat is 17%", or "17%" right after the coach asked): save it and refresh the numbers.
@@ -368,8 +500,12 @@ export function ConversationProvider({ children, fresh = false }: { children: Re
       const coach = async () => {
         const r = await (early ?? askCoach(text, lang).catch(() => null));
         if (r?.text) return reply(r.text, r.speak, 'coach');
+        if (cur && pendingRef.current) return say2((l) => stillWaitingText(cur, l), lang); // still waiting for yes / no
         return say2((l) => PHRASE.unknown[l], lang);
       };
+      // A new food request replaces the waiting meal below; water, exercise, questions and undo supersede it here.
+      // A chat reply or something not understood leaves the meal waiting.
+      if (cur && !['log_food', 'chat', 'unknown'].includes(p.intent)) setPending(null);
 
       // The rule parser (used when the AI is busy) can mistake a question for a log ("am I drinking enough water?").
       // A question it turned into a log goes to the coach instead.
@@ -379,8 +515,10 @@ export function ConversationProvider({ children, fresh = false }: { children: Re
 
       switch (p.intent) {
         case 'log_food': {
-          const good = p.items.filter((i) => i.foodId && i.confident);
-          const bad = p.items.filter((i) => !i.foodId || !i.confident);
+          // Foods we know, even when two sound alike (a question settles that); weak single guesses count as unknown.
+          const weak = (i: (typeof p.items)[number]) => !!i.foodId && !i.confident && (i.alternatives?.length ?? 0) < 2;
+          const resolved = p.items.filter((i) => i.foodId && !weak(i));
+          const bad = p.items.filter((i) => !i.foodId || weak(i));
           // A food that is not in the list: let the AI estimate one serving and offer to add it (nothing saved until "yes").
           const unknown = bad.find((i) => !i.foodId);
           // On the re-run right after "yes" (replay) the food was just saved: never ask or offer again, so no loop.
@@ -401,10 +539,21 @@ export function ConversationProvider({ children, fresh = false }: { children: Re
               return await say2((l) => estimateOfferText(est, l), lang, 'diary');
             }
           }
-          if (!good.length) return await say2((l) => askAgainText(bad[0], l), lang);
-          const next = { ...p, items: good };
+          if (!resolved.length) return await say2((l) => askAgainText(bad[0], l), lang);
+          let next = { ...p, items: resolved };
+          // Questions only for a fresh sentence (not the re-run after a food was just saved), and only when worth asking.
+          if (!replay) {
+            const steps = plan(next, text, getRotiGhee());
+            if (steps.length) {
+              askRef.current = { base: next, steps, tries: 0, at: Date.now(), text };
+              const skipped = bad.length ? (l: Lang) => `${skippedText(bad, l)} ` : () => '';
+              return await say2((l) => `${skipped(l)}${questionText(steps[0], next.items, l)}`, lang, 'diary');
+            }
+            next = await withHabit(next, text);
+          }
           setPending(next);
-          await say2((l) => `${bad.length ? `${skippedText(bad, l)} ` : ''}${confirmText(next, l)}`, lang, 'diary');
+          await say2((l) => `${bad.length ? `${skippedText(bad, l)} ` : ''}${confirmText(next, l)}`, lang, 'diary',
+            (l) => `${bad.length ? `${skippedText(bad, l)} ` : ''}${confirmSpeech(next, l)}`);
           // "2 roti khayi, ab kya exercise karun?": log the food AND answer the question.
           if (early) {
             const r = await early;
@@ -462,8 +611,16 @@ export function ConversationProvider({ children, fresh = false }: { children: Re
               return await say2((l) => ingredientsQuestion(dishName, l), lang, 'diary');
             }
           }
+          if (!cur && isExerciseWithoutMinutes(text)) {
+            askMinutesRef.current = { text, at: Date.now() };
+            return await say2((l) => minutesQuestion(l), lang, 'diary');
+          }
           return await coach();
         default:
+          if (!cur && isExerciseWithoutMinutes(text)) {
+            askMinutesRef.current = { text, at: Date.now() };
+            return await say2((l) => minutesQuestion(l), lang, 'diary');
+          }
           return await coach();
       }
     } catch (e) {
@@ -498,6 +655,7 @@ export function ConversationProvider({ children, fresh = false }: { children: Re
       }
       setTimeout(() => handsFreeRef.current && voice.startListening('conversation'), 400);
     });
+    voice.onNotice(setNotice);
     voice.onError((m) => { setError(m); setHandsFree(false); });
     return () => voice.stopListening();
   }, []);

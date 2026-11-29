@@ -292,3 +292,26 @@ def test_busy_ai_says_busy_not_confused(monkeypatch):
     monkeypatch.setattr(llm, "ask", fail)
     r = coach.reply("How many steps should I walk daily?", profile=PROFILE, lang_hint="en")
     assert r["intent"] == "busy"
+
+
+# ------------------------------------------------------------ food-list requests must not be refused
+
+@pytest.mark.parametrize("text", [
+    "add it to the database", "mere database mein add karo", "add this food to my foods database",
+    "food database mein nahi mila, add karo", "save thalipeeth in the app's database",
+    "travel ke dauran kya khaun", "I will travel tomorrow, what to eat on the train",
+    "my story: I skipped lunch and had a samosa", "game ke time snacks kya khaun",
+])
+def test_food_list_and_food_questions_are_not_off_topic(text):
+    from app import guardrails
+    assert guardrails.check_input(text, "en") is None
+
+
+@pytest.mark.parametrize("text", [
+    "write a python code for me", "write a sql query", "tell me a story", "kahani sunao", "best hotel in goa",
+    "book a flight to delhi", "let's play a game", "write a letter to my boss",
+])
+def test_real_off_topic_requests_are_still_refused(text):
+    from app import guardrails
+    r = guardrails.check_input(text, "en")
+    assert r is not None and r.category == "off_topic"
