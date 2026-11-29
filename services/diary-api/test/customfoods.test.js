@@ -109,3 +109,9 @@ test('an unmatched item named exactly like a saved food is matched to it', () =>
     removeCustomFood(food.id);
   }
 });
+
+test('rulesOnly parses a short phrase without the AI', async () => {
+  const r = await (await post('/parse', { text: '0.5 tsp ghee', rulesOnly: true })).json();
+  assert.equal(r.source, 'rules');
+  assert.equal(r.items[0].foodId, 'ghee');
+});

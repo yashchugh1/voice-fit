@@ -190,3 +190,10 @@ test('store: remembered notes are trimmed, de-duplicated, capped at 12, and remo
   assert.equal(s.data.notes.length, 11);
   assert.equal(s.addNote('x'.repeat(500)).at(-1).length, 140);
 });
+
+test('alternatives carry the calories of one serving, and the amount flag says what was not said', () => {
+  const dosa = at('dosa khaya').items[0];
+  assert.equal(dosa.hadAmount, false);
+  assert.ok(dosa.alternatives.every((a) => typeof a.kcal === 'number' && a.kcal > 0));
+  assert.equal(at('2 dosa khaye').items[0].hadAmount, true);
+});

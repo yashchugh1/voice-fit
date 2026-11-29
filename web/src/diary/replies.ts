@@ -43,6 +43,12 @@ export const PHRASE = {
     hl: 'Samajh nahi aaya. Jaise bolein: "2 roti aur ek katori dal".',
     hi: 'समझ नहीं आया। ऐसे बोलिए: "दो रोटी और एक कटोरी दाल"।',
   },
+  nothingWaiting: {
+    en: 'Nothing is waiting to be added. Tell me what you ate, like "2 rotis and dal".',
+    hl: 'Abhi kuch add karne ko nahi hai. Bataiye kya khaya, jaise "2 roti aur dal".',
+    hi: 'अभी जोड़ने के लिए कुछ नहीं है। बताइए क्या खाया, जैसे "दो रोटी और दाल"।',
+  },
+  added: { en: "That's already added.", hl: 'Wo already add ho gaya.', hi: 'वो पहले ही जुड़ चुका है।' },
   error: { en: 'Something went wrong. Please try again.', hl: 'Kuch gadbad ho gayi, dobara try karein.', hi: 'कुछ गड़बड़ हो गई, दोबारा कोशिश कीजिए।' },
 } as const;
 
@@ -128,10 +134,36 @@ export function loggedText(p: Parsed, d: Diary, lang: Lang): string {
 
 // \b does not work next to Devanagari, so word edges are spaces. Chrome hi-IN writes "हाँ" / "नहीं".
 export const YES = new RegExp(
-  '(?:^|\\s)(?:haan|han|haa|ha|yes|yeah|yep|sure|theek|thik|sahi|ok|okay|done|pakka|chalega|kar do|kar de|kar lo|karo|add|' +
-    'हाँ|हां|हा|जी|जी हाँ|जी हां|ठीक|सही|ओके|ओके|पक्का|चलेगा|चलो|बिल्कुल|करो|कर दो|कर दे|कर दें|कर लो|कर दीजिए|कर दीजिये|एड|ऐड|यस|हो गया)(?=\\s|$)',
+  '(?:^|\\s)(?:haan|han|haa|ha|yes|yeah|yep|yup|yea|sure|theek|thik|sahi|ok|okay|done|pakka|chalega|kar do|kar de|kar lo|karo|add|' +
+    'de do|de dijiye|de dijie|jod do|jod de|jodo|jod dijiye|daal do|laga do|lagao|log|save|confirm|confirmed|go ahead|please|correct|right|accha|acha|' +
+    'हाँ|हां|हा|जी|जी हाँ|जी हां|ठीक|सही|ओके|पक्का|चलेगा|चलो|बिल्कुल|करो|कर दो|कर दे|कर दें|कर लो|कर दीजिए|कर दीजिये|एड|ऐड|यस|हो गया|' +
+    'दे दो|दे दीजिए|दे दीजिये|जोड़ दो|जोड़ दीजिए|जोड़ो|डाल दो|लगा दो|सेव|कन्फर्म|अच्छा)(?=\\s|$)',
   'i',
 );
+/**
+ * A real "yes": yes-words and fillers only. "dal bhi add karo" has yes-words ("add", "karo") but also a food, so it
+ * is a new request, not a confirmation. `meal` (the one waiting) is allowed as a filler: "yes, add it to lunch".
+ */
+const CONFIRM_FILLER = new Set((
+  'it this that ise isko ye yeh wo woh is the to my diary mein me main list ab sab sabhi please plz pls ji kar karo kardo karna kijiye kijie do de lo le dijiye dijie dena ' +
+  'ok okay haan han haa ha yes yeah yep yup yea add log save confirm confirmed bilkul sure done theek thik hai sahi pakka chalega correct right go ahead ' +
+  'jod jodo daal laga lagao accha acha na toh bas abhi jaldi fir phir chalo chaliye boliye sir bhai yaar sorry ' +
+  'हाँ हां हा जी ठीक सही ओके पक्का चलेगा चलो बिल्कुल करो कर दो दे दीजिए दीजिये जोड़ जोड़ो डाल लगा सेव कन्फर्म अच्छा एड ऐड यस हो गया है इसे इसको ये यह वो में मे लिस्ट डायरी प्लीज अब सब ना तो बस'
+).split(' '));
+const MEAL_WORDS: Record<string, string[]> = {
+  breakfast: ['breakfast', 'nashta', 'nasta', 'नाश्ता', 'नाश्ते'], lunch: ['lunch', 'लंच'], dinner: ['dinner', 'डिनर'], snacks: ['snack', 'snacks', 'स्नैक', 'स्नैक्स'],
+};
+/** The words left once yes-words and fillers are removed ("hand add kar do" leaves "hand"). */
+export const leftoverWords = (said: string, meal?: string): string[] => {
+  const own = new Set(MEAL_WORDS[meal ?? ''] ?? []);
+  return said.toLowerCase().split(/\s+/).filter(Boolean).filter((w) => !CONFIRM_FILLER.has(w) && !own.has(w));
+};
+export const isYes = (said: string, meal?: string): boolean => {
+  if (NO.test(said) || !YES.test(said)) return false;
+  const own = new Set(MEAL_WORDS[meal ?? ''] ?? []);
+  return said.toLowerCase().split(/\s+/).filter(Boolean).every((w) => CONFIRM_FILLER.has(w) || own.has(w));
+};
+
 export const NO = /(?:^|\s)(?:nahi|nahin|nope|no|cancel|mat|galat|ruko|नहीं|नही|ना|मत|गलत|रुको|कैंसल|रद्द)(?=\s|$)/i;
 
 /** Punctuation out, so "हाँ।" or "yes," still count: speech-to-text adds a full stop right after a word. */
@@ -242,3 +274,15 @@ export function ingredientsQuestion(name: string, lang: Lang): string {
 }
 /** Answers that mean "just a normal one". */
 export const DONT_KNOW = /(?:^|\s)(?:pata nahi|nahi pata|don'?t know|dunno|not sure|normal|regular|typical|usual|simple|kuch bhi|any|पता नहीं|नॉर्मल|सामान्य)(?=\s|$)/i;
+
+/** What the voice reads for a meal: short, because a long reading is when the next "yes" gets missed. The full list stays on screen. */
+export function confirmSpeech(p: Extract<Parsed, { intent: 'log_food' }>, lang: Lang): string {
+  if (p.items.length <= 2) return confirmText(p, lang);
+  const kcal = Math.round(p.items.reduce((s, i) => s + (i.kcal ?? 0), 0));
+  const n = p.items.length;
+  const meal = MEAL[lang][p.meal];
+  return t3(lang,
+    `${n} items, ${kcal} calories. Add to ${meal}? Yes or cancel.`,
+    `${n} items, ${kcal} calories. ${meal} mein add kar du? Yes ya cancel.`,
+    `${n} आइटम, ${kcal} कैलोरी। ${meal} में जोड़ दूँ? यस या कैंसल।`);
+}

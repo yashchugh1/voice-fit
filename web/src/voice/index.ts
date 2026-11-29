@@ -104,6 +104,8 @@ class VoiceImpl implements Voice {
   private commandCb: (cmd: Command, raw: string) => void = () => {};
   private utteranceCb: (text: string) => void = () => {};
   private errorCb: (msg: string) => void = () => {};
+  private noticeCb: (msg: string) => void = () => {};
+  private statusTimer: ReturnType<typeof setInterval> | undefined;
   private stateCb: (s: VoiceState) => void = () => {};
   private endedCb: () => void = () => {};
 
@@ -117,12 +119,20 @@ class VoiceImpl implements Voice {
       if (localStorage.getItem(NUMBERS_KEY) === 'hi') this.numbers = 'hi';
       if (localStorage.getItem(ENGINE_KEY) === 'browser') this.engine = 'browser';
     } catch { /* storage blocked: use the defaults */ }
+    await this.refreshStatus();
+    // Sarvam can run out of credits and come back after a top-up: look again every minute.
+    clearInterval(this.statusTimer);
+    this.statusTimer = setInterval(() => void this.refreshStatus(), 60_000);
+    return { sarvam: this.sarvam, recognition: Boolean(Recognition) || this.sarvam };
+  }
+
+  /** Does the server say Sarvam works right now? (A key can be set while the account has no credits.) */
+  async refreshStatus() {
     try {
       this.sarvam = Boolean((await (await fetch('/api/diary/status')).json()).sarvam);
     } catch {
       this.sarvam = false;
     }
-    return { sarvam: this.sarvam, recognition: Boolean(Recognition) || this.sarvam };
   }
 
   getEngine(): ListenEngine { return this.engine; }
@@ -156,6 +166,8 @@ class VoiceImpl implements Voice {
   onCommand(cb: (cmd: Command, raw: string) => void) { this.commandCb = cb; }
   onUtterance(cb: (text: string) => void) { this.utteranceCb = cb; }
   onError(cb: (msg: string) => void) { this.errorCb = cb; }
+  /** A heads-up that is not an error ("Sarvam is unavailable, using the browser microphone"). */
+  onNotice(cb: (msg: string) => void) { this.noticeCb = cb; }
   onState(cb: (s: VoiceState) => void) { this.stateCb = cb; }
   /** A conversation-mode listening session ended without delivering an utterance (silence, noise, dropped echo). */
   onEnded(cb: () => void) { this.endedCb = cb; }
@@ -233,7 +245,21 @@ class VoiceImpl implements Voice {
       text = String(body.text ?? '').trim();
     } catch (err) {
       this.duck(false);
-      this.errorCb(`Sarvam speech-to-text failed: ${(err as Error).message}`);
+      this.sarvam = false; // the status check brings it back when Sarvam works again
+      void this.refreshStatus();
+      if (Recognition && this.armed) {
+        // Do not leave the user hanging: keep listening with the browser's own recognition.
+        this.live?.stop();
+        this.live = null;
+        this.noticeCb('Sarvam voice is unavailable right now, so the browser microphone is on. Please say that again.');
+        this.listenStart = Date.now();
+        this.wantListening = true;
+        this.mode = 'conversation';
+        this.emit();
+        this.startRecognition();
+      } else {
+        this.errorCb(`Sarvam speech-to-text failed: ${(err as Error).message}`);
+      }
       return;
     }
     const recent = this.speaking || Date.now() - this.lastSpokeAt < 1500;
@@ -373,6 +399,7 @@ class VoiceImpl implements Voice {
         body: JSON.stringify({ text, lang: this.lang === 'en' ? 'en-IN' : 'hi-IN', speaker: this.getSpeaker() || (this.lang === 'en' ? 'ritu_en_medical' : undefined), pace: this.pace }),
       });
       const { audio } = await r.json();
+      if (!r.ok) { this.sarvam = false; void this.refreshStatus(); } // stop asking Sarvam until the server says it works again
       return r.ok && audio ? (audio as string) : null;
     } catch {
       return null;

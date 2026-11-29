@@ -29,10 +29,19 @@ const LLM_LABEL = PROVIDER === 'azure' ? `Azure OpenAI (${AZURE_DEPLOYMENT})` : 
 // Set when Sarvam answers 401/403: the key is wrong or revoked, so /api/health stops advertising it
 // and the web app falls back to the browser's own speech.
 let sarvamRejected = false;
-function noteSarvamStatus(status) {
+// "No credits available" (or HTTP 402): paused for a few minutes, then tried again, so topping up the account works
+// without a restart.
+let sarvamPausedUntil = 0;
+const sarvamUsable = () => !!SARVAM_KEY && !sarvamRejected && Date.now() >= sarvamPausedUntil;
+function noteSarvamStatus(status, body = '') {
   if (status === 401 || status === 403) {
     if (!sarvamRejected) console.warn('Sarvam rejected the API key; turning Sarvam off until restart');
     sarvamRejected = true;
+  } else if (status === 402 || /insufficient_quota/.test(body)) {
+    if (Date.now() >= sarvamPausedUntil) console.warn('Sarvam has no credits; using browser speech for 5 minutes');
+    sarvamPausedUntil = Date.now() + 5 * 60_000;
+  } else if (status === 200) {
+    sarvamPausedUntil = 0;
   }
 }
 
@@ -189,8 +198,9 @@ async function handleStt(req, res) {
     signal: AbortSignal.timeout(15_000),
   });
   if (!r.ok) {
-    noteSarvamStatus(r.status);
-    console.warn('Sarvam STT error', r.status, (await r.text()).slice(0, 200));
+    const detail = (await r.text()).slice(0, 200);
+    noteSarvamStatus(r.status, detail);
+    console.warn('Sarvam STT error', r.status, detail);
     return send(res, 502, { error: 'speech service failed' });
   }
   const data = await r.json();
@@ -216,8 +226,9 @@ async function handleTts(req, res) {
     signal: AbortSignal.timeout(15_000),
   });
   if (!r.ok) {
-    noteSarvamStatus(r.status);
-    console.warn('Sarvam TTS error', r.status, (await r.text()).slice(0, 200));
+    const detail = (await r.text()).slice(0, 200);
+    noteSarvamStatus(r.status, detail);
+    console.warn('Sarvam TTS error', r.status, detail);
     return send(res, 502, { error: 'speech service failed' });
   }
   const data = await r.json();
@@ -227,7 +238,7 @@ async function handleTts(req, res) {
 }
 
 const routes = {
-  'GET /api/health': (_req, res) => send(res, 200, { llm: HAS_LLM(), llmRejected, provider: PROVIDER, sarvam: !!SARVAM_KEY && !sarvamRejected, sarvamRejected, model: HAS_LLM() ? LLM_LABEL : null }),
+  'GET /api/health': (_req, res) => send(res, 200, { llm: HAS_LLM(), llmRejected, provider: PROVIDER, sarvam: sarvamUsable(), sarvamRejected, model: HAS_LLM() ? LLM_LABEL : null }),
   'POST /api/plan': handlePlan,
   'POST /api/coach': handleCoach,
   'POST /api/cue': handleCue,

@@ -1,7 +1,7 @@
 import express from 'express';
 import { FOODS, FOOD_BY_ID, addCustomFood, removeCustomFood, customFoodDefs, loadCustomFoods } from './foods.js';
 import { llmConfigured, llmEstimateFood, llmParse } from './llm.js';
-import { parseUtterance } from './parser.js';
+import { chunkCovered, parseUtterance } from './parser.js';
 import { seedDemo, tagDemoWeights } from './seed.js';
 import { Store } from './store.js';
 import { VOICES, paceFor, speakerFor } from './voices.js';
@@ -31,7 +31,7 @@ const h = (fn) => async (req, res) => {
 app.get('/api/health', (_req, res) => res.json({ ok: true }));
 
 // Which optional features have keys. The UI shows "key not set" for the rest.
-app.get('/api/status', (_req, res) => res.json({ sarvam: Boolean(SARVAM_KEY), llm: llmConfigured() }));
+app.get('/api/status', (_req, res) => res.json({ sarvam: sarvamUp(), llm: llmConfigured(), ...(sarvamDown.issue && !sarvamUp() ? { sarvamIssue: sarvamDown.issue } : {}) }));
 
 // The voices the picker offers, and which one is the default (empty = Sarvam's own default).
 app.get('/api/voices', (_req, res) =>
@@ -102,8 +102,13 @@ app.get('/api/diary', h((req) => store.diary(dateOf(req.query.date))));
 // The LLM understands the sentence when a key is set; the rule parser is the fallback (no key, error,
 // timeout, or an answer that does not check out), so the app always works.
 app.post('/api/parse', h(async (req) => {
-  const { text = '', hour, pending = null, history = [], date, chatId, lang } = req.body ?? {};
-  if (llmConfigured()) {
+  const { text = '', hour, pending = null, history = [], date, chatId, lang, rulesOnly = false } = req.body ?? {};
+  if (!pending && !rulesOnly) {
+    const fast = fastRules(text, hour);
+    if (fast) return fast;
+  }
+  // rulesOnly: a short phrase the app made itself ("2 tsp ghee") is read by the rules, which is instant and exact.
+  if (llmConfigured() && !rulesOnly) {
     try {
       const parsed = await llmParse(text, { hour, pending, history, context: todaySummary(dateOf(date)), notes: store.data.notes, earlier: store.earlierMessages(Number(chatId)), lang: lang === 'en' ? 'en' : 'hi' });
       if (parsed) {
@@ -116,6 +121,22 @@ app.post('/api/parse', h(async (req) => {
   }
   return { ...parseUtterance(text, { hour, pending }), source: 'rules' };
 }));
+
+// Fast path: a short, plain "I ate / drank / did" sentence that the rule parser understood completely does not need the
+// AI (about 1.3 s). Anything with a question, a correction, a waiting meal, an unknown or ambiguous word, or a word the
+// rules would drop goes to the AI as before. PARSE_FAST=0 turns this off.
+const QUESTIONISH = /\?|(?:^|\s)(?:kya|kaun|kaunsa|kaunsi|kitna|kitni|kitne|kaise|kab|kyun|kyon|karun|karu|khaun|khau|chahiye|should|what|which|how|when|why|can|could|would|suggest|batao|bataiye|nahi|no|mat|cancel)(?=\s|$)|क्या|कितन|कैसे|कब|क्यों|चाहिए|नहीं|मत/i;
+export function fastRules(text, hour) {
+  if (process.env.PARSE_FAST === '0') return null;
+  const words = String(text).trim().split(/\s+/);
+  if (words.length > 12 || QUESTIONISH.test(text)) return null;
+  const r = parseUtterance(text, { hour });
+  if (r.intent === 'log_food') {
+    return r.items.length && r.items.every((i) => i.foodId && i.confident && chunkCovered(i)) ? { ...r, source: 'rules' } : null;
+  }
+  if ((r.intent === 'log_water' || r.intent === 'log_exercise') && words.length <= 7) return { ...r, source: 'rules' };
+  return null;
+}
 
 // One line of today's numbers for the model, so it can say what is left and advise on it.
 function todaySummary(date) {
@@ -174,10 +195,28 @@ app.get('/api/goals', h(() => store.data.goals));
 app.put('/api/goals', h((req) => store.setGoals(req.body ?? {})));
 
 // ---- Sarvam proxies. Keys stay on the server and are never sent to the browser. ----
+// Sarvam says "no credits" or "bad key": stop calling it for a few minutes (each call would fail anyway, and every failed
+// call is a wasted round trip), report it in /api/status so the app switches to the browser's voice, then try again, so a
+// topped-up account works without a restart.
+const DOWN_MS = 5 * 60_000;
+let sarvamDown = { until: 0, issue: null };
+export const sarvamUp = () => Boolean(SARVAM_KEY) && Date.now() >= sarvamDown.until;
+function noteSarvam(r) {
+  const code = r?.body?.error?.code;
+  if (r?.ok) sarvamDown = { until: 0, issue: null };
+  else if (r?.status === 402 || code === 'insufficient_quota_error') sarvamDown = { until: Date.now() + DOWN_MS, issue: 'no_credits' };
+  else if (r?.status === 401 || r?.status === 403) sarvamDown = { until: Date.now() + DOWN_MS, issue: 'bad_key' };
+}
 const needKey = (res) => {
-  if (SARVAM_KEY) return false;
-  res.status(503).json({ error: 'key not set' });
-  return true;
+  if (!SARVAM_KEY) {
+    res.status(503).json({ error: 'key not set' });
+    return true;
+  }
+  if (!sarvamUp()) {
+    res.status(503).json({ error: 'sarvam unavailable', issue: sarvamDown.issue });
+    return true;
+  }
+  return false;
 };
 
 // Newer, cheaper models first. If Sarvam rejects a model name (HTTP 400) the next one is tried, so
@@ -211,6 +250,7 @@ app.post('/api/tts', async (req, res) => {
       });
       return { ok: resp.ok, status: resp.status, body: await resp.json().catch(() => ({})) };
     });
+    noteSarvam(r);
     if (!r.ok) return res.status(502).json({ error: 'sarvam tts failed', detail: r.body });
     res.json({ audio: r.body.audios?.[0] ?? null, model: r.model });
   } catch (e) {
@@ -238,6 +278,7 @@ app.post('/api/stt', express.raw({ type: '*/*', limit: '10mb' }), async (req, re
       });
       return { ok: resp.ok, status: resp.status, body: await resp.json().catch(() => ({})) };
     });
+    noteSarvam(r);
     if (!r.ok) return res.status(502).json({ error: 'sarvam stt failed', detail: r.body });
     res.json({ text: r.body.transcript ?? '', model: r.model });
   } catch (e) {
