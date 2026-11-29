@@ -1,5 +1,6 @@
 import express from 'express';
-import { FOODS, FOOD_BY_ID, addCustomFood, removeCustomFood, customFoodDefs, loadCustomFoods } from './foods.js';
+import crypto from 'node:crypto';
+import { CATEGORIES, FOODS, FOOD_BY_ID, addCustomFood, removeCustomFood, customFoodDefs, loadCustomFoods } from './foods.js';
 import { llmConfigured, llmEstimateFood, llmParse } from './llm.js';
 import { chunkCovered, parseUtterance } from './parser.js';
 import { seedDemo, tagDemoWeights } from './seed.js';
@@ -61,6 +62,12 @@ app.post('/api/chats/:id/messages', h((req) => {
   if (!chat) throw new Error('could not save the message');
   return { ok: true, count: chat.messages.length };
 }));
+
+// Category names for the Foods screen's filter chips.
+app.get('/api/foods/categories', h(() => CATEGORIES));
+
+// A short fingerprint of the food list, so a reader (the coach) can ask "has it changed?" instead of downloading ~190 KB again.
+app.get('/api/foods/version', h(() => ({ version: crypto.createHash('sha1').update(JSON.stringify(FOODS)).digest('hex').slice(0, 12), count: FOODS.length })));
 
 // The food table. No query: every food (the app's list screen shows them all, ~50 built in plus your own).
 app.get('/api/foods', h((req) => {

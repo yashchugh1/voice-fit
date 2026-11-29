@@ -70,6 +70,17 @@ The AI never invents numbers: the diary brain only picks foods from our one food
 the coach calls tools for calories, targets and exercise minutes (MET formula), and the camera rules, not an
 AI, count reps and judge form.
 
+## The food list
+
+One file, [`services/diary-api/src/data/foods.tsv`](services/diary-api/src/data/foods.tsv), holds every food (about 560 across
+21 categories: breads, rice, dal, vegetable dishes, paneer, meat, fish, South Indian, street food, sweets, drinks, fruits,
+nuts, fast food, packaged items, fitness foods and more). Each row has English and Hindi names, spellings people use, per
+100 g calories, carbs, fat, protein, fibre, sodium and sugar, serving sizes, and what it contains (dairy, egg, meat, fish)
+for the diet and allergy checks. The numbers are **estimates** written from typical published ranges (IFCT 2017, USDA), not
+lab data, and the app says so. The coach and the Foods tab read the same list through the API, and users can add their own
+foods on top. `npm test` in `services/diary-api` checks the file: unique ids, Hindi names, calories that match the macros,
+and no two foods sharing a spelling.
+
 ## Keys (all optional) — `.env`
 
 | Variable | Adds | Without it |

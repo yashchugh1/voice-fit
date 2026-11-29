@@ -53,3 +53,21 @@ def test_no_diary_url_means_no_foods(monkeypatch):
     foodsource.set_foods(None)
     monkeypatch.delenv("DIARY_API_URL", raising=False)
     assert n.find_foods("roti") == []
+
+
+def test_unchanged_list_is_not_downloaded_again(monkeypatch):
+    foodsource.set_foods(None)
+    monkeypatch.setenv("DIARY_API_URL", "http://diary.test")
+    calls = []
+
+    def fake(url, timeout):
+        calls.append(url)
+        body = {"version": "abc", "count": 1} if url.endswith("/version") else [DIARY_FOOD]
+        return io.BytesIO(json.dumps(body).encode())
+
+    monkeypatch.setattr(foodsource.urllib.request, "urlopen", fake)
+    assert n.find_foods("chilla")
+    foodsource._cache["at"] -= foodsource.TTL_S + 1
+    assert n.find_foods("chilla")
+    assert sum(u.endswith("/foods?all=1") for u in calls) == 1  # the list itself was fetched once
+    assert sum(u.endswith("/version") for u in calls) == 2

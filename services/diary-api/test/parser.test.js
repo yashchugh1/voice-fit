@@ -96,7 +96,7 @@ test('calorie question about named foods shows them (then asks to log), not "rem
 
 test('amount is the number next to the unit, not the first number said', () => {
   const r = at('भाई दो रोटी और एक मूंग दाल 200 ग्राम खाई है कितनी कैलोरी हुई बताओ', 13);
-  assert.deepEqual(r.items.map((i) => [i.foodId, i.qty, i.unit, i.grams]), [['roti', 2, 'piece', 80], ['dal', 200, 'g', 200]]);
+  assert.deepEqual(r.items.map((i) => [i.foodId, i.qty, i.unit, i.grams]), [['roti', 2, 'piece', 80], ['moong-dal', 200, 'g', 200]]);
   assert.equal(at('ek moong dal 150 gram').items[0].grams, 150);
   assert.equal(at('1 katori dal').items[0].grams, 180);
 });

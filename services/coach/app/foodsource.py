@@ -18,7 +18,7 @@ log = logging.getLogger(__name__)
 TTL_S = 15
 TIMEOUT_S = 2
 
-_cache: dict = {"at": 0.0, "foods": [], "fixed": False}
+_cache: dict = {"at": 0.0, "foods": [], "fixed": False, "version": None}
 
 
 def diary_url() -> str:
@@ -42,14 +42,29 @@ def convert(f: dict) -> dict | None:
         return None
 
 
+def _remote_version(base: str) -> str | None:
+    """The diary's fingerprint of its food list, or None if it cannot say (then the whole list is fetched)."""
+    try:
+        with urllib.request.urlopen(f"{base}/api/foods/version", timeout=TIMEOUT_S) as r:
+            v = json.load(r)
+        return str(v["version"]) if isinstance(v, dict) and v.get("version") else None
+    except Exception:
+        return None
+
+
 def _fetch() -> list[dict] | None:
     base = diary_url()
     if not base:
         return None
+    version = _remote_version(base)
+    if version is not None and version == _cache["version"] and _cache["foods"]:
+        return _cache["foods"]  # unchanged: no need to download the list again
     try:
         with urllib.request.urlopen(f"{base}/api/foods?all=1", timeout=TIMEOUT_S) as r:
             rows = json.load(r)
         foods = [c for c in map(convert, rows) if c]
+        if foods:
+            _cache["version"] = version
         return foods or None
     except Exception as e:  # diary down or slow: keep what we have
         log.warning("food list not refreshed: %s", e)
@@ -71,6 +86,6 @@ def foods() -> list[dict]:
 def set_foods(rows: list[dict] | None) -> None:
     """Use this list (already in the coach's shape) and never fetch; None goes back to fetching. For tests."""
     if rows is None:
-        _cache.update(at=0.0, foods=[], fixed=False)
+        _cache.update(at=0.0, foods=[], fixed=False, version=None)
     else:
         _cache.update(foods=rows, fixed=True)

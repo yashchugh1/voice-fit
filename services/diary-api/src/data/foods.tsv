@@ -1,0 +1,594 @@
+# Bolo Fit food list. ESTIMATES per 100 g, written for this project from typical published ranges (IFCT 2017, USDA);
+# not lab data. Format and flags are described at the top of src/foods.js. The first block (flag "staple") is the
+# original everyday list shown to the AI in every request; the rest is matched by what the user says.
+# id | name | Hindi name | Latin aliases | Devanagari aliases | category | kcal | carbs | fat | protein | fibre | sodium mg | sugar | servings | flags
+roti|Roti / Chapati|रोटी|roti, chapati, phulka, chapatti, rotee, rotiyan, chapathi|रोटी, रोटियां, चपाती, फुल्का, रोटियाँ, फुलका|bread|297|50|4.5|9|3.5|150|1|piece:40|staple
+paratha|Plain Paratha|पराठा|paratha, parantha, parotha|पराठा, परांठा, पराठे, परांठे, प्लेन पराठा|bread|326|42|15|7|3|350|1|piece:60|staple
+aloo-paratha|Aloo Paratha|आलू पराठा|aloo parantha, alu paratha, alu parantha|आलू पराठा, आलू परांठा, आलू पराठे, आलू परांठे, आलू के पराठे, अलू पराठा|bread|300|40|12|6|3|400|1|piece:80|staple
+paneer-paratha|Paneer Paratha|पनीर पराठा|paneer parantha|पनीर पराठा, पनीर परांठा|bread|310|36|14|10|2.5|380|1|piece:80|staple dairy
+thepla|Thepla|थेपला||थेपला|bread|300|42|11|8|4|400|2|piece:40|staple
+rice|Rice (cooked)|चावल|rice, chawal, bhaat, steamed rice, chaawal|राइस, चावल, भात|rice|130|28|0.3|2.7|0.4|1|0.1|katori:150;plate:250|staple
+dal|Dal (tadka)|दाल|dal, daal, dal tadka, dhal|दाल, दाल तड़का|dal|105|14|3.5|6|2.5|220|1.5|katori:180|staple
+rajma|Rajma curry|राजमा|rajma|राजमा|dal|115|17|3|6.5|4|250|2|katori:180|staple
+chole|Chole|छोले|chana masala, chhole|छोले, छोला, चना मसाला, चना|dal|140|20|4.5|7|5|300|3|katori:180|staple
+khichdi|Khichdi|खिचड़ी|khichri|खिचड़ी, खिचडी|rice|120|19|3|4.5|1.5|250|1|katori:200|staple
+paneer|Paneer|पनीर|cottage cheese|पनीर|paneer|265|3.6|20|18|0|22|2.5|katori:100;piece:25|staple dairy
+paneer-bhurji|Paneer Bhurji|पनीर भुर्जी||पनीर भुर्जी|paneer|190|5|14|11|1|300|3|katori:150|staple dairy
+palak-paneer|Palak Paneer|पालक पनीर||पालक पनीर|paneer|120|5|8|6.5|1.5|280|2|katori:180|staple dairy
+paneer-tikka|Paneer Tikka|पनीर टिक्का||पनीर टिक्का|paneer|200|6|14|14|1|400|2|piece:25|staple dairy
+aloo-sabzi|Aloo Sabzi|आलू की सब्जी|aloo ki sabzi, potato curry|आलू सब्जी, आलू की सब्जी, आलू|veg|95|15|3.5|2|2|250|1.5|katori:150|staple
+bhindi|Bhindi Sabzi|भिंडी|bhindi, okra, lady finger, ladyfinger|भिंडी, भिंडी सब्जी|veg|80|7|5|2|3|200|2|katori:150|staple
+sabzi|Mixed Veg Sabzi|सब्जी|sabzi, sabji, mixed veg, vegetable curry|सब्जी, सब्ज़ी, मिक्स वेज|veg|70|8|3.5|2|2.5|220|3|katori:150|staple
+chicken-curry|Chicken Curry|चिकन करी|chicken masala|चिकन करी, चिकन मसाला, चिकन|meat|140|4|8|13|0.8|350|2|katori:180|staple meat
+chicken-breast|Chicken Breast (grilled)|चिकन ब्रेस्ट|chicken breast, grilled chicken|चिकन ब्रेस्ट, ग्रिल्ड चिकन|meat|165|0|3.6|31|0|74|0|piece:120|staple meat
+biryani|Chicken Biryani|बिरयानी|biryani|बिरयानी, चिकन बिरयानी|rice|165|20|6|8|1|400|1|plate:300;katori:200|staple meat
+fish-curry|Fish Curry|फिश करी|machli, fish, machhli|फिश करी, मछली|fish|120|3|7|12|0.5|330|1|katori:180|staple fish
+egg|Egg (boiled)|अंडा|egg, anda, ande, boiled egg, ubla anda, eggs|एग, अंडा, अंडे, उबला अंडा, उबले अंडे|egg|155|1.1|11|13|0|124|1.1|piece:50|staple egg
+omelette|Omelette|ऑमलेट|omelet, omlet|ऑमलेट, आमलेट|egg|154|0.6|12|11|0|300|0.6|piece:60|staple egg
+dosa|Plain Dosa|डोसा|dosa, dosai|डोसा, डोसे|south|168|29|3.7|3.9|1|300|1|piece:80|staple
+idli|Idli|इडली|idly|इडली|south|130|27|0.4|4|1.5|250|0.5|piece:40|staple
+sambar|Sambar|सांभर|sambhar|सांभर, सांबर|south|50|7|1.5|3|2|300|2|katori:180|staple
+poha|Poha|पोहा|pohe|पोहा|rice|130|25|3|2.5|1.5|280|1|plate:200;katori:150|staple
+upma|Upma|उपमा||उपमा|rice|140|22|4.5|3.5|1.5|300|1|katori:180|staple
+oats|Oats (dry)|ओट्स|oats, oatmeal|ओट्स|packaged|389|66|7|17|10|2|1|katori:40|staple
+bread|Bread slice|ब्रेड|bread, toast|ब्रेड, टोस्ट|bread|265|49|3.2|9|2.7|491|5|piece:28|staple
+milk|Milk (toned)|दूध|milk, doodh, toned milk, dudh|दूध, मिल्क, टोंड मिल्क|dairy|58|4.8|3|3.1|0|44|4.8|glass:250;cup:150|staple dairy
+curd|Curd / Dahi|दही|curd, dahi, yogurt, yoghurt|दही, कर्ड, योगर्ट|dairy|61|4.7|3.3|3.5|0|46|4.7|katori:100|staple dairy
+chaas|Chaas / Buttermilk|छाछ|chaas, buttermilk, chhach, chhaas|छाछ, मट्ठा, बटरमिल्क|drink|15|1.2|0.5|0.9|0|100|1.2|glass:250|staple dairy
+lassi|Sweet Lassi|लस्सी|lassi, meethi lassi|लस्सी|drink|90|14|2.5|3|0|50|12|glass:250|staple dairy
+chai|Chai (milk, sugar)|चाय|chai, tea, doodh wali chai|चाय, टी|drink|50|7|1.6|1.4|0|20|6.5|cup:150|staple dairy
+coconut-water|Coconut Water|नारियल पानी|nariyal pani|नारियल पानी, कोकोनट वाटर|drink|19|3.7|0.2|0.7|1.1|105|2.6|glass:250|staple
+banana|Banana|केला|kela|केला, केले, बनाना|fruit|89|23|0.3|1.1|2.6|1|12|piece:100|staple
+apple|Apple|सेब|seb|सेब, एप्पल|fruit|52|14|0.2|0.3|2.4|1|10|piece:150|staple
+mango|Mango|आम|aam|आम, मैंगो|fruit|60|15|0.4|0.8|1.6|1|14|piece:200|staple
+almonds|Almonds|बादाम|badam|बादाम, आमंड्स|nuts|579|22|50|21|12|1|4|handful:28|staple
+peanut-butter|Peanut Butter|पीनट बटर||पीनट बटर|nuts|588|20|50|25|6|400|9|tbsp:16|staple
+whey|Whey Protein|व्हे प्रोटीन|whey, protein powder|व्हे प्रोटीन, वे प्रोटीन, प्रोटीन पाउडर, व्हे|fitness|400|8|6|78|0|300|4|scoop:30|staple dairy
+samosa|Samosa|समोसा|samose, samosas|समोसा, समोसे|snack|262|24|17|4|3|420|1|piece:60|staple
+pakora|Pakora|पकोड़ा|pakoda, bhajiya, pakode|पकोड़ा, पकोड़े, भजिया, पकौड़ा, पकौड़े|snack|280|25|18|6|4|450|1|handful:60|staple
+vada-pav|Vada Pav|वड़ा पाव|vadapav, wada pav|वड़ा पाव, वडापाव, वडा पाव|snack|290|36|13|6|3|500|3|piece:120|staple
+gulab-jamun|Gulab Jamun|गुलाब जामुन||गुलाब जामुन|sweet|300|45|12|5|0.5|80|35|piece:40|staple sweet dairy
+butter|Butter|बटर|makhan|बटर, मक्खन|dairy|717|0.1|81|0.9|0|11|0.1|tbsp:14|staple dairy
+ghee|Ghee|घी||घी|condiment|900|0|100|0|0|0|0|tsp:5;tbsp:14|staple dairy
+sugar|Sugar|चीनी|cheeni|चीनी, शुगर|condiment|387|100|0|0|0|1|100|tsp:4|staple
+ketchup|Ketchup|केचप|sauce|केचप, सॉस, टोमैटो केचप|condiment|100|25|0.1|1.2|0.5|1100|22|tbsp:17|staple
+puri|Puri|पूरी|poori, puris|पूरी, पुरी, पूड़ी|bread|333.3|40|16.7|6.7|3|250|1|piece:30|staple
+coffee|Coffee (milk, sugar)|कॉफी|coffee, milk coffee|कॉफी, कॉफ़ी|drink|60|8|2|2|0|25|6|cup:150|staple
+masala-dosa|Masala Dosa|मसाला डोसा|masala dose|मसाला डोसा|south|233.3|33.3|9.3|4.7|2|350|1|piece:150|staple
+veg-biryani|Veg Biryani / Pulao|पुलाव|veg biryani, pulao, pulav, veg pulao|पुलाव|rice|133.3|20|4.7|2.7|1.5|350|1|plate:300|staple
+pav-bhaji|Pav Bhaji|पाव भाजी|paav bhaji|पाव भाजी|snack|150|20|6|3.3|3|400|3|plate:300|staple
+jalebi|Jalebi|जलेबी||जलेबी|sweet|375|75|10|2.5|0.5|50|50|piece:40|staple sweet
+ladoo|Ladoo|लड्डू|laddu, laddoo|लड्डू|sweet|450|55|22.5|7.5|2|30|35|piece:40|staple sweet
+maggi|Instant Noodles (Maggi)|मैगी|instant noodles, maggi, noodles|मैगी, नूडल्स|western|500|68.6|20|11.4|2|900|2|piece:70|staple
+sprouts|Sprouts|अंकुरित|moong sprouts, ankurit moong|अंकुरित, स्प्राउट्स, अंकुरित मूंग|dal|100|16|1|7|5|20|2|katori:100|staple
+soya-chunks|Soya Chunks Sabzi|सोया|soya, soya chunks, soyabean, soya chunk, soya sabzi, soybean, nutrela|सोया, सोया चंक्स, सोयाबीन|fitness|120|9.3|4.7|10|4|300|2|katori:150|staple
+moong-dal-chilla|Moong Dal Chilla|चीला|moong chilla, chilla, cheela, moong daal chilla, moong dal cheela, moong daal cheela, moong dal chila, moong daal chila, moong cheela|चीला, चिल्ला, मूंग दाल चीला, मूंग दाल चिल्ला, मूंग चीला, मूंग का चीला, मूँग दाल चीला|snack|150|18.8|3.8|8.8|3|250|1|piece:80|staple
+besan-chilla|Besan Chilla|बेसन चीला|besan cheela, besan chila, besan ka chilla, gram flour chilla|बेसन चीला, बेसन चिल्ला|snack|214.3|22.9|8.6|10|3|280|1|piece:70|staple
+peanuts|Peanuts|मूंगफली|moongfali, mungfali, moongphali, groundnuts|मूंगफली|nuts|566.7|16.7|46.7|23.3|8|5|4|handful:30|staple
+roasted-chana|Roasted Chana|भुना चना|bhuna chana|भुना चना|dal|400|60|6.7|23.3|6|20|5|handful:30|staple
+salad|Salad|सलाद||सलाद|salad|33.3|6.7|0.2|1.3|1.5|15|3|plate:150|staple
+cold-drink|Cold Drink|कोल्ड ड्रिंक|coke, pepsi, soft drink|कोल्ड ड्रिंक|drink|40|10.4|0|0|0|10|10.6|glass:250|staple sweet
+pizza|Pizza|पिज़्ज़ा|pizza slice|पिज़्ज़ा, पिज्जा|western|280|33|11|12|2|600|4|piece:100|staple
+burger|Burger|बर्गर||बर्गर|western|233.3|26.7|10|8|2|500|5|piece:150|staple
+uttapam|Uttapam|उत्तपम|uthappam, onion uttapam|उत्तपम, उत्तपा|south|190|30|5|5|1.5|330|2|piece:120|staple
+medu-vada|Medu Vada|मेदु वड़ा|vada, wada|मेदु वड़ा, वड़ा, वडा|south|290|30|15|9|4|380|1|piece:50|staple
+dhokla|Dhokla|ढोकला||ढोकला, खमण|snack|160|25|4|6|3|450|4|piece:30;plate:120|staple
+sabudana-khichdi|Sabudana Khichdi|साबूदाना खिचड़ी|sabudana, sago khichdi|साबूदाना खिचड़ी, साबूदाना|rice|210|32|8|3|2|300|1|katori:150;plate:250|staple
+bhatura|Bhatura|भटूरा|bhature, chole bhature|भटूरा, भटूरे, छोले भटूरे|bread|330|42|15|7|2.5|380|2|piece:90|staple
+aloo-tikki|Aloo Tikki|आलू टिक्की|alu tikki, tikki|आलू टिक्की, टिक्की|snack|210|28|9|3|2.5|400|1|piece:60|staple
+kachori|Kachori|कचौरी|kachauri|कचौरी|snack|440|45|26|8|3|500|2|piece:60|staple
+dal-makhani|Dal Makhani|दाल मखनी|daal makhani|दाल मखनी|dal|140|13|7|6|3|300|1.5|katori:180|staple dairy
+kadhi|Kadhi|कढ़ी|kadi|कढ़ी, कढ़ी पकौड़ा|dairy|90|8|5|3|0.8|350|3|katori:180|staple dairy
+paneer-butter-masala|Paneer Butter Masala|पनीर बटर मसाला|butter paneer, paneer makhani|पनीर बटर मसाला|paneer|230|9|18|9|1|450|5|katori:180|staple dairy
+tofu|Tofu|टोफू||टोफू|fitness|80|2|4.5|8|1|10|0.5|katori:100|staple
+egg-bhurji|Egg Bhurji|अंडा भुर्जी|anda bhurji, scrambled egg, scrambled eggs|अंडा भुर्जी, एग भुर्जी|egg|180|3|13|12|0.5|350|1.5|plate:120|staple
+egg-curry|Egg Curry|अंडा करी|anda curry|अंडा करी, एग करी|egg|150|5|10|9|1|400|2|katori:180|staple
+chicken-tikka|Chicken Tikka|चिकन टिक्का||चिकन टिक्का|meat|150|3|6|22|0.3|500|1|plate:200;piece:30|staple meat
+tandoori-chicken|Tandoori Chicken|तंदूरी चिकन|chicken tandoori|तंदूरी चिकन|meat|160|3|7|22|0|550|1|piece:120;plate:250|staple meat
+jeera-rice|Jeera Rice|जीरा राइस|zeera rice|जीरा राइस, जीरा चावल|rice|160|27|4.5|3|0.5|250|0.2|katori:150;plate:250|staple
+curd-rice|Curd Rice|दही चावल|dahi chawal, thayir sadam|दही चावल, कर्ड राइस|rice|130|20|4|4|0.5|250|2|katori:180;plate:250|staple dairy
+raita|Raita|रायता|boondi raita|रायता|dairy|70|5|3.5|3|0.5|200|4|katori:120|staple dairy
+chana-salad|Boiled Chana|उबले चने|chana chaat, chana salad, boiled chickpeas, unsalted chana|चना चाट|dal|140|23|2.5|8|4|200|4|katori:150|staple
+makhana|Makhana|मखाना|fox nuts, phool makhana|मखाना|snack|350|77|0.5|9.7|14|10|1|katori:25;handful:15|staple
+cashews|Cashews|काजू|cashew, kaju|काजू|nuts|553|30|44|18|3.3|12|6|handful:25|staple
+walnuts|Walnuts|अखरोट|walnut, akhrot|अखरोट|nuts|654|14|65|15|6.7|2|2.6|handful:25|staple
+dates|Dates|खजूर|khajur, khajoor|खजूर|fruit|282|75|0.4|2.5|7|2|63|piece:8|staple
+orange|Orange|संतरा|santra, santara|संतरा|fruit|47|12|0.1|0.9|2.4|0|9|piece:130|staple
+papaya|Papaya|पपीता|papita|पपीता|fruit|43|11|0.3|0.5|1.7|8|8|katori:150;plate:250|staple
+guava|Guava|अमरूद|amrood, amrud|अमरूद|fruit|68|14|1|2.6|5.4|2|9|piece:150|staple
+watermelon|Watermelon|तरबूज|tarbooz, tarbuj|तरबूज|fruit|30|8|0.2|0.6|0.4|1|6|katori:150;plate:300|staple
+grapes|Grapes|अंगूर|angoor, angur|अंगूर|fruit|69|18|0.2|0.7|0.9|2|15|katori:100|staple
+black-coffee|Black Coffee|ब्लैक कॉफी|americano, espresso|ब्लैक कॉफी|drink|2|0|0|0.3|0|2|0|cup:200|staple
+green-tea|Green Tea|ग्रीन टी||ग्रीन टी|drink|1|0|0|0|0|1|0|cup:200|staple
+nimbu-pani|Nimbu Pani|नींबू पानी|lemonade, lemon water|नींबू पानी|drink|35|9|0|0|0|100|8|glass:250|staple
+mango-shake|Mango Shake|मैंगो शेक|mango milkshake|मैंगो शेक|drink|110|18|3|3|0.5|40|16|glass:250|staple dairy
+protein-bar|Protein Bar|प्रोटीन बार||प्रोटीन बार|fitness|380|40|12|20|5|200|15|piece:60|staple
+sandwich|Veg Sandwich|सैंडविच|sandwich|सैंडविच|western|220|30|8|7|2.5|450|4|piece:150|staple
+paneer-sandwich|Paneer Sandwich|पनीर सैंडविच||पनीर सैंडविच|western|250|26|11|11|2|450|3|piece:160|staple dairy
+momos|Veg Momos|मोमोज|momos, momo, dumplings|मोमोज, मोमो|snack|180|27|5|6|1.5|450|2|piece:30;plate:180|staple
+french-fries|French Fries|फ्रेंच फ्राइज़|fries|फ्रेंच फ्राइज़, फ्राइज़|western|312|41|15|3.4|3.8|210|0.3|plate:120|staple
+biscuit|Biscuit|बिस्कुट|biscuits, cookie|बिस्कुट|packaged|450|70|16|7|2|400|25|piece:10|staple
+namkeen|Namkeen / Bhujia|नमकीन|namkeen, mixture|नमकीन|snack|530|40|36|15|4|900|3|handful:30;katori:50|staple
+cornflakes|Cornflakes (dry)|कॉर्नफ्लेक्स|cornflakes, corn flakes|कॉर्नफ्लेक्स|packaged|357|84|0.4|7|3|700|8|katori:30|staple
+muesli|Muesli (dry)|म्यूसली|muesli|म्यूसली|packaged|370|66|6|10|7|200|20|katori:50|staple
+halwa|Halwa|हलवा||हलवा, सूजी हलवा|sweet|350|45|17|4|1.5|50|25|katori:120|staple dairy
+kheer|Kheer|खीर|rice kheer|खीर|sweet|130|18|4.5|4|0.3|60|13|katori:150|staple dairy
+rasgulla|Rasgulla|रसगुल्ला|rosogolla, rasagola|रसगुल्ला|sweet|186|40|1.5|4|0.2|30|37|piece:50|staple dairy
+chikki|Peanut Chikki|चिक्की|chikki|चिक्की|sweet|500|55|25|13|3|40|40|piece:25|staple
+# ---- Breads & rotis
+tandoori-roti|Tandoori Roti|तंदूरी रोटी|tandoori roti,tandoor roti|तंदूरी रोटी|bread|290|56|3|9|3.5|280|1|piece:60|
+naan|Naan|नान|plain naan,tandoori naan|नान|bread|310|50|8|9|2|420|3|piece:90|
+butter-naan|Butter Naan|बटर नान|butter naan|बटर नान|bread|350|47|14|8|2|450|3|piece:95|dairy
+garlic-naan|Garlic Naan|गार्लिक नान|garlic naan|गार्लिक नान,लहसुन नान|bread|335|48|11|9|2|470|3|piece:95|dairy
+amritsari-kulcha|Amritsari Kulcha|अमृतसरी कुलचा|amritsari kulcha,aloo kulcha,kulcha,stuffed kulcha|अमृतसरी कुलचा,कुलचा,आलू कुलचा|bread|285|45|8|7|2.5|400|2|piece:100|
+missi-roti|Missi Roti|मिस्सी रोटी|missi roti|मिस्सी रोटी|bread|270|40|8|10|5|300|1|piece:50|
+bajra-roti|Bajra Roti|बाजरा रोटी|bajra roti,bajre ki roti,bajra bhakri|बाजरा रोटी,बाजरे की रोटी|bread|265|48|4|9|5|10|1|piece:50|
+jowar-roti|Jowar Roti|ज्वार रोटी|jowar roti,jowar bhakri,jwari roti,jolada rotti|ज्वार रोटी,ज्वार की रोटी,ज्वारी भाखरी|bread|250|50|2|8|5|10|1|piece:50|
+ragi-roti|Ragi Roti|रागी रोटी|ragi roti,nachni roti,finger millet roti|रागी रोटी,नाचनी रोटी|bread|245|50|1.5|6|4|10|1|piece:50|
+makki-di-roti|Makki ki Roti|मक्की की रोटी|makki di roti,makki ki roti,corn roti|मक्की की रोटी,मक्के की रोटी|bread|270|48|5|6|5|15|1|piece:60|
+rumali-roti|Rumali Roti|रुमाली रोटी|rumali roti,roomali roti|रुमाली रोटी|bread|280|56|2|9|3|250|1|piece:40|
+lachha-paratha|Lachha Paratha|लच्छा पराठा|lachha paratha,laccha paratha,layered paratha|लच्छा पराठा|bread|345|43|16|7|2.5|350|1|piece:70|
+gobi-paratha|Gobi Paratha|गोभी पराठा|gobi paratha,gobhi paratha,cauliflower paratha|गोभी पराठा,गोभी परांठा|bread|260|36|10|6|3|380|1|piece:80|
+methi-paratha|Methi Paratha|मेथी पराठा|methi paratha|मेथी पराठा|bread|290|40|12|7|4|350|1|piece:70|
+mooli-paratha|Mooli Paratha|मूली पराठा|mooli paratha,muli paratha,radish paratha|मूली पराठा|bread|265|37|10|6|3|360|1|piece:80|
+palak-paratha|Palak Paratha|पालक पराठा|palak paratha,spinach paratha|पालक पराठा|bread|280|38|11|7|4|370|1|piece:70|
+onion-paratha|Onion Paratha|प्याज पराठा|onion paratha,pyaaz paratha,pyaz paratha|प्याज पराठा,प्याज़ पराठा|bread|290|40|12|6|3|380|2|piece:75|
+egg-paratha|Egg Paratha|अंडा पराठा|egg paratha,anda paratha|अंडा पराठा,एग पराठा|bread|290|30|15|10|2|400|1|piece:90|egg
+keema-paratha|Keema Paratha|कीमा पराठा|keema paratha,mutton paratha|कीमा पराठा|bread|300|30|15|12|2|450|1|piece:100|meat
+sattu-paratha|Sattu Paratha|सत्तू पराठा|sattu paratha,sattu ka paratha|सत्तू पराठा|bread|290|40|10|11|5|350|1|piece:80|
+luchi|Luchi|लुची|luchi,loochi|लुची|bread|370|45|18|6|2|200|1|piece:30|
+kerala-parotta|Kerala Parotta|केरला परोटा|kerala parotta,malabar parotta,parotta,porotta|केरला परोटा,परोटा|bread|330|45|14|7|2|350|2|piece:80|
+brown-bread|Brown Bread|ब्राउन ब्रेड|brown bread,brown toast,wheat bread|ब्राउन ब्रेड|bread|250|45|3.5|10|6|450|4|piece:30|
+multigrain-bread|Multigrain Bread|मल्टीग्रेन ब्रेड|multigrain bread,atta bread|मल्टीग्रेन ब्रेड|bread|255|43|4|11|7|440|4|piece:30|
+white-bread|White Bread|व्हाइट ब्रेड|white bread,milk bread,sandwich bread|व्हाइट ब्रेड|bread|265|50|3|8|2.5|490|5|piece:28|
+pav|Pav / Bun|पाव|pav,ladi pav,bun,pao|पाव,बन,पाउ|bread|280|50|5|8|2.5|450|5|piece:35|
+garlic-bread|Garlic Bread|गार्लिक ब्रेड|garlic bread|गार्लिक ब्रेड|bread|350|45|15|8|2.5|600|3|piece:40|dairy
+rusk|Rusk|रस्क|rusk,toast rusk,cake rusk|रस्क|bread|410|72|9|10|3|300|10|piece:12|
+khakhra|Khakhra|खाखरा|khakhra,methi khakhra|खाखरा|bread|390|60|10|12|8|700|2|piece:15|
+papad|Papad (roasted)|पापड़|papad,papadam,papadum,roasted papad|पापड़,पापड|snack|300|50|3|20|5|1800|1|piece:12|
+masala-papad|Masala Papad|मसाला पापड़|masala papad|मसाला पापड़|snack|180|18|10|6|3|700|3|piece:40|
+# ---- Rice & grains
+brown-rice|Brown Rice (cooked)|ब्राउन राइस|brown rice|ब्राउन राइस|rice|123|25.6|1|2.7|1.8|5|0.4|katori:150;plate:250|
+fried-rice|Veg Fried Rice|वेज फ्राइड राइस|veg fried rice,fried rice,chinese rice|फ्राइड राइस,वेज फ्राइड राइस|rice|165|27|5|3.5|1.5|450|1.5|plate:250;katori:150|
+egg-fried-rice|Egg Fried Rice|एग फ्राइड राइस|egg fried rice|एग फ्राइड राइस|rice|175|27|5.5|5|1|480|1|plate:250|egg
+chicken-fried-rice|Chicken Fried Rice|चिकन फ्राइड राइस|chicken fried rice|चिकन फ्राइड राइस|rice|180|26|5.5|7|1|500|1|plate:250|meat
+lemon-rice|Lemon Rice|लेमन राइस|lemon rice,chitranna,nimbu chawal|लेमन राइस,नींबू चावल|rice|155|28|4|3|1.5|300|0.5|plate:250;katori:150|
+tamarind-rice|Tamarind Rice (Puliyogare)|पुलियोगरे|puliyogare,tamarind rice,pulihora,imli chawal|पुलियोगरे,इमली चावल|rice|170|30|4.5|3|2|350|2|plate:250;katori:150|
+tomato-rice|Tomato Rice|टमाटर राइस|tomato rice,tomato bath,tamatar chawal|टमाटर राइस,टमाटर चावल|rice|145|26|3.5|3|1.5|320|2|plate:250;katori:150|
+coconut-rice|Coconut Rice|नारियल चावल|coconut rice,thengai sadam,nariyal chawal|नारियल चावल|rice|180|28|6.5|3|2|250|1|plate:250;katori:150|
+matar-pulao|Matar Pulao|मटर पुलाव|matar pulao,peas pulao,peas pulav|मटर पुलाव|rice|150|25|4|3.5|2|350|1|plate:250;katori:150|
+bisi-bele-bath|Bisi Bele Bath|बिसी बेले बाथ|bisi bele bath,bisibelebath|बिसी बेले बाथ|rice|135|22|3.5|4.5|3|350|1.5|katori:200;plate:300|
+pongal|Ven Pongal|पोंगल|pongal,ven pongal,khara pongal|पोंगल,वेन पोंगल|rice|150|22|5|4|1.5|300|0.5|katori:200;plate:300|
+moong-dal-khichdi|Moong Dal Khichdi|मूंग दाल खिचड़ी|moong dal khichdi,moong khichdi,dal khichdi|मूंग दाल खिचड़ी,मूंग खिचड़ी|rice|115|19|2.5|5|2|250|0.5|katori:200;plate:300|
+mutton-biryani|Mutton Biryani|मटन बिरयानी|mutton biryani,lamb biryani,gosht biryani|मटन बिरयानी|rice|190|20|8|10|1|420|1|plate:300;katori:200|meat
+egg-biryani|Egg Biryani|एग बिरयानी|egg biryani,anda biryani|एग बिरयानी,अंडा बिरयानी|rice|170|22|6|7|1|400|1|plate:300|egg
+sambar-rice|Sambar Rice|सांभर राइस|sambar rice,sambar sadam|सांभर राइस|rice|125|21|3|4|2.5|350|1.5|plate:300;katori:200|
+quinoa|Quinoa (cooked)|क्विनोआ|quinoa,cooked quinoa|क्विनोआ,किनोआ|rice|120|21|1.9|4.4|2.8|7|0.9|katori:150|
+couscous|Couscous (cooked)|कूसकूस|couscous|कूसकूस|rice|112|23|0.2|3.8|1.4|5|0.1|katori:150|
+daliya|Daliya Porridge|दलिया|daliya,dalia,broken wheat porridge,cracked wheat|दलिया|breakfast|85|17|1|3|2.5|120|1|katori:200;cup:150|
+daliya-khichdi|Daliya Khichdi|दलिया खिचड़ी|daliya khichdi,dalia khichdi,vegetable daliya|दलिया खिचड़ी|rice|105|18|2|4|3|250|1|katori:200|
+semiya-upma|Semiya Upma|सेवइया उपमा|semiya upma,vermicelli upma,sevai upma|सेवइया उपमा,सेवई उपमा|breakfast|145|23|4.5|3.5|1.5|300|1|plate:200;katori:150|
+sevai|Sevai (lemon)|सेवई|sevai,lemon sevai,idiyappam sevai|सेवई|rice|150|28|3|3|1.5|250|0.5|plate:200|
+bajra-khichdi|Bajra Khichdi|बाजरा खिचड़ी|bajra khichdi,bajre ki khichdi|बाजरा खिचड़ी|rice|120|21|2.5|4|3|200|0.5|katori:200|
+ragi-mudde|Ragi Mudde|रागी मुद्दे|ragi mudde,ragi ball,ragi sangati,ragi kali|रागी मुद्दे,रागी बॉल|rice|110|23|0.8|2.5|2.5|15|0.3|piece:150|
+ragi-porridge|Ragi Porridge|रागी पोरिज|ragi porridge,ragi malt,ragi ambali,ragi java|रागी पोरिज,रागी माल्ट|breakfast|65|13|0.7|1.5|1.5|10|0.5|cup:200|
+oats-porridge|Oats Porridge (milk)|ओट्स दलिया|oats porridge,oatmeal porridge,porridge,oats with milk|ओट्स पोरिज,ओट्स दलिया|breakfast|85|12|2.8|3.5|1.5|40|3|cup:200;katori:200|dairy
+# ---- Dal & legumes
+toor-dal|Toor Dal (cooked)|तूर दाल|toor dal,arhar dal,tur dal,pigeon pea dal|तूर दाल,अरहर दाल|dal|110|17|1|6.5|3|180|1|katori:180|
+moong-dal|Moong Dal (cooked)|मूंग दाल|moong dal,mung dal,yellow moong dal|मूंग दाल|dal|105|16|1|7|3|120|1|katori:180|
+masoor-dal|Masoor Dal (cooked)|मसूर दाल|masoor dal,masur dal,red lentil dal|मसूर दाल|dal|105|16|1|7.5|3.5|150|1|katori:180|
+chana-dal|Chana Dal (cooked)|चना दाल|chana dal,bengal gram dal|चना दाल|dal|135|20|2.5|8|5|150|1.5|katori:180|
+urad-dal|Urad Dal (cooked)|उड़द दाल|urad dal,black gram dal,maa ki dal|उड़द दाल,माह की दाल|dal|115|16|2|8|4|160|0.5|katori:180|
+dal-fry|Dal Fry|दाल फ्राई|dal fry,restaurant dal|दाल फ्राई|dal|120|14|5|6|3|380|1.5|katori:180|
+dal-palak|Dal Palak|दाल पालक|dal palak,palak dal,spinach dal|दाल पालक,पालक दाल|dal|95|13|3|6|3.5|250|1|katori:180|
+lauki-dal|Lauki Dal|लौकी दाल|lauki dal,dudhi dal,bottle gourd dal|लौकी दाल|dal|85|12|2.5|5|2.5|200|1.5|katori:180|
+rasam|Rasam|रसम|rasam,pepper rasam,tomato rasam|रसम|south|35|5|1|1.5|1|350|2|katori:150;cup:150|
+kala-chana|Kala Chana Curry|काला चना|kala chana,black chana curry,black chickpea curry|काला चना|dal|135|19|4|7.5|6|250|2|katori:180|
+lobia-curry|Lobia Curry|लोबिया|lobia,lobia curry,black eyed peas curry,chawli|लोबिया,चवली|dal|115|17|3|6|4|220|1.5|katori:180|
+moong-whole|Green Moong Curry|साबुत मूंग|sabut moong,green moong,whole moong curry|साबुत मूंग,हरी मूंग|dal|100|15|2|6.5|5|180|1|katori:180|
+matki-usal|Matki Usal|मटकी उसळ|matki usal,moth bean usal,matki|मटकी उसळ,मटकी|dal|120|16|3|7|5|250|1.5|katori:150|
+ragda|Ragda (white pea curry)|रगड़ा|ragda,white peas curry,safed matar|रगड़ा,सफेद मटर|dal|120|18|3|7|5|250|1.5|katori:180|
+misal|Misal|मिसल|misal,usal misal,missal|मिसल,मिसळ|snack|140|17|6|6|5|450|2|katori:200|
+hummus|Hummus|ह्यूमस|hummus,humus|ह्यूमस|dal|230|14|17|8|6|380|0.5|tbsp:15;katori:100|
+# ---- Vegetable dishes & soups
+aloo-gobi|Aloo Gobi|आलू गोभी|aloo gobi,aloo gobhi,potato cauliflower|आलू गोभी|veg|95|11|4.5|2.5|2.5|300|2|katori:150|
+aloo-matar|Aloo Matar|आलू मटर|aloo matar,aloo mutter,potato peas curry|आलू मटर|veg|100|13|4|3.5|3|320|2.5|katori:150|
+jeera-aloo|Jeera Aloo|जीरा आलू|jeera aloo,aloo jeera,cumin potatoes|जीरा आलू|veg|110|16|4.5|2|2|280|1|katori:150|
+aloo-baingan|Aloo Baingan|आलू बैंगन|aloo baingan,aloo brinjal|आलू बैंगन|veg|90|10|5|2|3|280|2|katori:150|
+baingan-bharta|Baingan Bharta|बैंगन भर्ता|baingan bharta,baigan bharta,eggplant bharta,begun bharta|बैंगन भर्ता|veg|85|8|5|2|3.5|260|3|katori:150|
+bharwa-baingan|Bharwa Baingan|भरवां बैंगन|bharwa baingan,stuffed brinjal,bharwan baingan|भरवां बैंगन|veg|110|9|7|2.5|3.5|300|2.5|piece:100|
+bhindi-masala|Bhindi Masala|भिंडी मसाला|bhindi masala,masala bhindi|भिंडी मसाला|veg|95|8|6|2.5|3.5|280|2.5|katori:150|
+kurkuri-bhindi|Kurkuri Bhindi|कुरकुरी भिंडी|kurkuri bhindi,crispy bhindi,fried okra|कुरकुरी भिंडी|veg|230|18|16|4|5|350|3|katori:100|
+cabbage-sabzi|Cabbage Sabzi|पत्ता गोभी की सब्जी|cabbage sabzi,patta gobhi sabzi,cabbage poriyal,bandh gobi|पत्ता गोभी की सब्जी,बंद गोभी|veg|70|7|4|2|2.5|220|2.5|katori:150|
+lauki-sabzi|Lauki Sabzi|लौकी की सब्जी|lauki sabzi,lauki ki sabzi,dudhi sabzi,bottle gourd curry|लौकी की सब्जी,लौकी|veg|55|6|2.5|1.5|2|200|2|katori:150|
+tinda-masala|Tinda Masala|टिंडा|tinda,tinda masala,apple gourd curry|टिंडा,टिंडे|veg|65|7|3.5|1.5|2.5|240|2|katori:150|
+turai-sabzi|Turai Sabzi|तुरई की सब्जी|turai,tori sabzi,ridge gourd curry,torai|तोरी,तुरई|veg|55|6|3|1.5|2.5|200|2|katori:150|
+karela-sabzi|Karela Sabzi|करेला|karela,karela sabzi,bitter gourd fry|करेला,करेले की सब्जी|veg|95|8|6|2|3.5|250|2|katori:100|
+kaddu-sabzi|Kaddu Sabzi|कद्दू की सब्जी|kaddu sabzi,pumpkin sabzi,kaddu ki sabji|कद्दू की सब्जी,कद्दू|veg|70|10|3|1.5|1.5|200|4|katori:150|
+palak-aloo|Palak Aloo|पालक आलू|palak aloo,aloo palak|पालक आलू|veg|85|9|4.5|3|3|300|1|katori:150|
+sarson-ka-saag|Sarson ka Saag|सरसों का साग|sarson ka saag,sarson saag,mustard greens curry|सरसों का साग|veg|90|7|5|3.5|3.5|220|1|katori:150|
+methi-aloo|Methi Aloo|मेथी आलू|methi aloo,aloo methi|मेथी आलू|veg|90|10|4.5|2.5|3|260|1|katori:150|
+veg-jalfrezi|Veg Jalfrezi|वेज जलफ्रेजी|veg jalfrezi,jalfrezi,vegetable jalfrezi|जलफ्रेजी|veg|90|8|5.5|2|2.5|350|3|katori:150|
+veg-kolhapuri|Veg Kolhapuri|वेज कोल्हापुरी|veg kolhapuri,kolhapuri sabzi|कोल्हापुरी|veg|110|10|7|3|3|420|3|katori:150|
+navratan-korma|Navratan Korma|नवरत्न कोरमा|navratan korma,veg korma,vegetable korma|नवरत्न कोरमा,वेज कोरमा|veg|140|11|9|3.5|2.5|330|5|katori:150|dairy
+malai-kofta|Malai Kofta|मलाई कोफ्ता|malai kofta,kofta curry|मलाई कोफ्ता,कोफ्ता|veg|190|11|14|5|2|400|4|katori:150|dairy
+mushroom-masala|Mushroom Masala|मशरूम मसाला|mushroom masala,mushroom curry,matar mushroom|मशरूम मसाला,मशरूम|veg|85|6|5.5|3.5|2|300|2|katori:150|
+shimla-mirch-sabzi|Shimla Mirch Sabzi|शिमला मिर्च की सब्जी|shimla mirch,capsicum sabzi,capsicum fry|शिमला मिर्च|veg|65|6|4|1.5|2|230|3|katori:150|
+gatte-ki-sabzi|Gatte ki Sabzi|गट्टे की सब्जी|gatte ki sabzi,gatta curry,besan gatte|गट्टे की सब्जी,गट्टे|veg|170|16|9|6|3|420|2|katori:150|dairy
+dum-aloo|Dum Aloo|दम आलू|dum aloo,kashmiri dum aloo|दम आलू|veg|140|15|8|2.5|2.5|380|2|katori:150|
+kathal-sabzi|Kathal Sabzi|कटहल की सब्जी|kathal sabzi,jackfruit curry,kathal|कटहल,कटहल की सब्जी|veg|105|11|5.5|3|3|300|2|katori:150|
+raw-banana-fry|Raw Banana Fry|कच्चा केला|raw banana fry,kaccha kela sabzi,vazhakkai fry|कच्चा केला|veg|130|20|5|1.5|3|250|1|katori:100|
+beans-poriyal|Beans Poriyal|बीन्स की सब्जी|beans poriyal,green beans sabzi,french beans sabzi,beans foogath|बीन्स की सब्जी,फरसबी|veg|75|8|4|2|3|250|2|katori:150|
+gobi-sabzi|Gobi Sabzi|गोभी की सब्जी|gobi sabzi,gobhi sabzi,cauliflower sabzi|गोभी की सब्जी,फूलगोभी|veg|75|7|4.5|2.5|2.5|250|2|katori:150|
+avial|Avial|अवियल|avial,aviyal|अवियल|veg|110|8|8|2.5|3|250|2|katori:150|
+cabbage-thoran|Cabbage Thoran|थोरन|thoran,cabbage thoran,kerala thoran|थोरन|veg|95|8|6|2.5|3|220|2|katori:100|
+kootu|Kootu|कूटू|kootu,keerai kootu|कूटू|dal|90|11|3.5|4.5|3|250|1.5|katori:150|
+shakarkandi|Sweet Potato (boiled)|शकरकंदी|shakarkandi,sweet potato,boiled sweet potato,shakarkand|शकरकंदी,शकरकंद|veg|90|21|0.1|1.6|3|55|6|piece:130|
+boiled-potato|Boiled Potato|उबला आलू|boiled potato,boiled aloo,ubla aloo|उबला आलू,उबले आलू|veg|87|20|0.1|1.9|1.8|6|0.9|piece:100|
+boiled-corn|Boiled Corn (Bhutta)|उबला भुट्टा|boiled corn,sweet corn,bhutta,boiled bhutta,corn on the cob|भुट्टा,उबला भुट्टा,स्वीट कॉर्न|veg|96|21|1.5|3.4|2.4|15|3|katori:100;piece:150|
+tomato-soup|Tomato Soup|टमाटर सूप|tomato soup|टमाटर सूप|veg|40|7|1|1|1|450|4|cup:200;katori:200|
+veg-soup|Mixed Vegetable Soup|वेज सूप|veg soup,vegetable soup,mixed veg soup|वेज सूप|veg|30|5|0.8|1.2|1.5|420|2|cup:200|
+sweet-corn-soup|Sweet Corn Soup|स्वीट कॉर्न सूप|sweet corn soup,corn soup|स्वीट कॉर्न सूप|veg|55|10|1|1.8|1|480|3|cup:200|
+hot-sour-soup|Hot and Sour Soup|हॉट एंड सॉर सूप|hot and sour soup,hot n sour soup|हॉट एंड सॉर सूप|veg|45|7|1.2|2|1|600|2|cup:200|
+manchow-soup|Manchow Soup|मंचाउ सूप|manchow soup,manchow|मंचाउ सूप|veg|50|7|1.8|2|1|620|1.5|cup:200|
+chicken-soup|Chicken Soup|चिकन सूप|chicken soup,clear chicken soup|चिकन सूप|meat|40|2|1.5|5|0.2|450|0.5|cup:200|meat
+# ---- Paneer dishes
+shahi-paneer|Shahi Paneer|शाही पनीर|shahi paneer|शाही पनीर|paneer|200|8|16|7|1.5|350|3.5|katori:150|dairy
+kadai-paneer|Kadai Paneer|कड़ाही पनीर|kadai paneer,karahi paneer,kadhai paneer|कड़ाही पनीर,कढ़ाई पनीर|paneer|185|7|14|8|2|380|3|katori:150|dairy
+matar-paneer|Matar Paneer|मटर पनीर|matar paneer,mutter paneer,peas paneer|मटर पनीर|paneer|160|8|11|8|3|340|2.5|katori:150|dairy
+paneer-masala|Paneer Masala|पनीर मसाला|paneer masala,paneer curry,paneer lababdar|पनीर मसाला,पनीर लबाबदार|paneer|180|7|13|8|1.5|370|3|katori:150|dairy
+chilli-paneer|Chilli Paneer|चिली पनीर|chilli paneer,chili paneer|चिली पनीर|paneer|230|10|16|11|1.5|650|4|plate:200|dairy
+paneer-pakora|Paneer Pakora|पनीर पकोड़ा|paneer pakora,paneer pakoda|पनीर पकोड़ा|snack|290|14|20|12|2|450|2|piece:40|dairy
+paneer-roll|Paneer Roll|पनीर रोल|paneer roll,paneer kathi roll,paneer wrap|पनीर रोल|western|250|27|11|9|2|600|3|piece:180|dairy
+tofu-bhurji|Tofu Bhurji|टोफू भुर्जी|tofu bhurji|टोफू भुर्जी|fitness|120|4|8|9|1.5|250|1|katori:150|
+# ---- Dairy
+full-cream-milk|Full Cream Milk|फुल क्रीम दूध|full cream milk,buffalo milk,whole milk|फुल क्रीम दूध,भैंस का दूध|dairy|90|5|6.5|3.2|0|45|5|glass:250;cup:150|dairy
+skimmed-milk|Skimmed Milk|स्किम्ड दूध|skimmed milk,skim milk,double toned milk|स्किम्ड मिल्क,डबल टोंड दूध|dairy|35|5|0.2|3.4|0|45|5|glass:250;cup:150|dairy
+cow-milk|Cow Milk|गाय का दूध|cow milk,gaay ka doodh,cow's milk|गाय का दूध|dairy|65|4.8|3.8|3.2|0|45|4.8|glass:250;cup:150|dairy
+soy-milk|Soy Milk|सोया दूध|soy milk,soya milk|सोया दूध,सोया मिल्क|dairy|45|2.5|2|3.5|0.5|50|1|glass:250|
+almond-milk|Almond Milk (unsweetened)|बादाम का दूध|almond milk||dairy|17|0.6|1.3|0.6|0.3|70|0|glass:250|
+greek-yogurt|Greek Yogurt|ग्रीक योगर्ट|greek yogurt,greek yoghurt,hung curd,thick curd|ग्रीक योगर्ट|dairy|60|3.6|0.4|10|0|35|3.2|katori:100|dairy
+flavoured-yogurt|Flavoured Yogurt|फ्लेवर्ड योगर्ट|fruit yogurt,flavoured yogurt,flavored yoghurt,yogurt cup|फ्रूट योगर्ट|dairy|95|15|2.5|3.5|0|50|13|cup:100|dairy
+cheese-slice|Cheese Slice|चीज़ स्लाइस|cheese slice,processed cheese,amul cheese slice|चीज़ स्लाइस|dairy|310|5|24|18|0|1200|3|piece:20|dairy
+cheddar-cheese|Cheese (cheddar / mozzarella)|चीज़|cheese,mozzarella cheese,cheddar cheese,grated cheese|चीज़,मोज़ेरेला|dairy|350|2|28|23|0|650|1|piece:20;tbsp:8|dairy
+fresh-cream|Fresh Cream (Malai)|मलाई|fresh cream,malai,cream|मलाई,क्रीम|dairy|340|3|35|2.5|0|30|3|tbsp:15|dairy
+condensed-milk|Condensed Milk|कंडेंस्ड मिल्क|condensed milk,milkmaid|मिल्कमेड|dairy|320|55|9|8|0|130|55|tbsp:20|dairy
+khoya|Khoya (Mawa)|खोया|khoya,mawa,mava|खोया,मावा|dairy|320|20|21|14|0|180|20|tbsp:20|dairy
+milk-powder|Milk Powder|मिल्क पाउडर|milk powder,dry milk,skim milk powder|मिल्क पाउडर|dairy|495|38|27|26|0|370|38|tbsp:10|dairy
+# ---- Eggs
+fried-egg|Fried Egg|फ्राइड एग|fried egg,sunny side up,half fry,egg fry,anda fry|फ्राइड एग,हाफ फ्राई|egg|196|0.8|15|13.6|0|180|0.4|piece:50|egg
+egg-white|Egg White|एग व्हाइट|egg white,egg whites,anda safed|एग व्हाइट|egg|52|0.7|0.2|11|0|166|0.7|piece:33|egg
+masala-omelette|Masala Omelette|मसाला ऑमलेट|masala omelette,masala omelet,onion omelette,veg omelette|मसाला ऑमलेट|egg|175|4|13|11|0.7|320|1.5|piece:80|egg
+cheese-omelette|Cheese Omelette|चीज़ ऑमलेट|cheese omelette,cheese omelet|चीज़ ऑमलेट|egg|240|1.5|19|15|0|420|1|piece:90|egg dairy
+egg-white-omelette|Egg White Omelette|एग व्हाइट ऑमलेट|egg white omelette,egg white omelet|एग व्हाइट ऑमलेट|egg|75|2|3|10|0.3|220|1|piece:90|egg
+bread-omelette|Bread Omelette|ब्रेड ऑमलेट|bread omelette,bread omelet|ब्रेड ऑमलेट|egg|220|20|11|10|1.5|500|2|piece:140|egg
+egg-roll|Egg Roll|एग रोल|egg roll,anda roll,kathi roll egg|एग रोल|western|230|26|10|8|1.5|550|2|piece:150|egg
+# ---- Chicken & meat
+butter-chicken|Butter Chicken|बटर चिकन|butter chicken,murgh makhani,chicken makhani|बटर चिकन,मुर्ग मखनी|meat|190|6|13|12|1|420|3.5|katori:150|meat dairy
+chicken-tikka-masala|Chicken Tikka Masala|चिकन टिक्का मसाला|chicken tikka masala,tikka masala|चिकन टिक्का मसाला|meat|165|6|10|13|1|430|3.5|katori:150|meat dairy
+kadai-chicken|Kadai Chicken|कड़ाही चिकन|kadai chicken,karahi chicken,chicken kadhai|कड़ाही चिकन|meat|150|4|9|13|1|400|2|katori:150|meat
+chicken-korma|Chicken Korma|चिकन कोरमा|chicken korma|चिकन कोरमा|meat|170|5|12|12|0.8|380|3|katori:150|meat dairy
+chicken-65|Chicken 65|चिकन 65|chicken 65,chicken sixty five|चिकन 65|meat|250|9|16|16|0.5|650|1|plate:150|meat
+chicken-lollipop|Chicken Lollipop|चिकन लॉलीपॉप|chicken lollipop,chicken drumstick fry|चिकन लॉलीपॉप|meat|240|8|15|17|0.3|600|1|piece:50|meat
+chicken-wings|Chicken Wings|चिकन विंग्स|chicken wings,hot wings,buffalo wings|चिकन विंग्स|meat|260|5|17|20|0.2|700|1|piece:40|meat
+chicken-seekh-kebab|Chicken Seekh Kebab|चिकन सीख कबाब|chicken seekh kebab,seekh kebab,chicken kebab|सीख कबाब,चिकन कबाब|meat|200|4|12|18|0.5|500|1|piece:50|meat
+malai-tikka|Chicken Malai Tikka|मलाई टिक्का|malai tikka,chicken malai tikka,malai chicken|मलाई टिक्का|meat|190|3|12|18|0.3|420|1.5|piece:30|meat dairy
+chicken-roll|Chicken Roll|चिकन रोल|chicken roll,chicken kathi roll,chicken wrap|चिकन रोल|western|240|24|9|14|1.5|600|2|piece:180|meat
+chicken-keema|Chicken Keema|चिकन कीमा|chicken keema,chicken mince curry|चिकन कीमा|meat|180|4|12|14|1|420|2|katori:150|meat
+chicken-chettinad|Chicken Chettinad|चिकन चेट्टीनाड|chicken chettinad,chettinad chicken|चिकन चेट्टीनाड|meat|170|5|11|14|1|450|2|katori:150|meat
+mutton-curry|Mutton Curry|मटन करी|mutton curry,mutton masala,goat curry,gosht curry|मटन करी,मटन मसाला|meat|190|3|13|16|0.8|450|1.5|katori:150|meat
+rogan-josh|Rogan Josh|रोगन जोश|rogan josh,mutton rogan josh|रोगन जोश|meat|200|4|14|15|1|430|2|katori:150|meat
+keema-matar|Keema Matar|कीमा मटर|keema matar,mutton keema,keema curry|कीमा मटर,कीमा|meat|210|6|15|14|2.5|430|2|katori:150|meat
+galouti-kebab|Galouti Kebab|गलौटी कबाब|galouti kebab|गलौटी कबाब|meat|240|5|18|14|0.5|480|1|piece:40|meat
+haleem|Haleem|हलीम|haleem,mutton haleem|हलीम|meat|180|13|9|12|3|450|1|katori:200|meat
+pork-vindaloo|Pork Vindaloo|पोर्क विंदालू|pork vindaloo,pork curry|पोर्क विंदालू|meat|250|4|20|14|0.8|480|2|katori:150|meat
+chicken-sausage|Chicken Sausage|चिकन सॉसेज|chicken sausage,sausage|चिकन सॉसेज,सॉसेज|meat|190|3|13|15|0|750|1|piece:40|meat
+bacon|Bacon|बेकन|bacon|बेकन|meat|420|1|35|25|0|1500|0|piece:10|meat
+boiled-chicken|Boiled Chicken|उबला चिकन|boiled chicken,shredded chicken|उबला चिकन|meat|150|0|4|27|0|75|0|katori:100|meat
+chicken-thigh|Chicken Thigh (grilled)|चिकन थाई|chicken thigh,chicken leg,grilled drumstick|चिकन थाई|meat|209|0|11|26|0|90|0|piece:100|meat
+# ---- Fish & seafood
+fish-fry|Fish Fry|फिश फ्राई|fish fry,fried fish,tawa fish,masala fish fry|फिश फ्राई|fish|230|8|14|18|0.5|450|0.5|piece:80|fish
+fish-tikka|Fish Tikka|फिश टिक्का|fish tikka,tandoori fish|फिश टिक्का|fish|160|3|7|20|0.3|380|1|piece:40|fish
+macher-jhol|Bengali Fish Curry (Macher Jhol)|माछेर झोल|macher jhol,bengali fish curry,fish jhol|माछेर झोल|fish|115|3|6|12|0.8|350|1|katori:150|fish
+goan-fish-curry|Goan Fish Curry|गोअन फिश करी|goan fish curry,coconut fish curry|गोअन फिश करी|fish|140|4|9|11|1|380|1.5|katori:150|fish
+prawn-curry|Prawn Curry|झींगा करी|prawn curry,prawns masala,shrimp curry,jhinga curry|झींगा करी,झींगा मसाला,प्रॉन करी|fish|120|4|7|11|0.8|420|1.5|katori:150|fish
+prawn-fry|Prawn Fry|झींगा फ्राई|prawn fry,fried prawns,shrimp fry,prawn tawa fry|झींगा फ्राई|fish|190|6|11|15|0.5|500|0.5|plate:120|fish
+crab-curry|Crab Curry|केकड़ा करी|crab curry,crab masala|केकड़ा करी|fish|110|3|5|12|0.5|450|1|katori:150|fish
+grilled-fish|Grilled Fish|ग्रिल्ड फिश|grilled fish,baked fish|ग्रिल्ड फिश|fish|130|0|4|23|0|90|0|piece:100|fish
+tuna|Tuna (canned, in water)|टूना|tuna,canned tuna,tuna fish|टूना|fish|116|0|1|26|0|250|0|katori:100|fish
+salmon|Salmon (grilled)|सैल्मन|salmon,grilled salmon|सैल्मन|fish|206|0|12|22|0|60|0|piece:120|fish
+fish-fingers|Fish Fingers|फिश फिंगर|fish fingers,fish nuggets|फिश फिंगर|fish|230|18|12|12|1|450|1|piece:25|fish
+hilsa-curry|Hilsa Curry|हिल्सा|hilsa curry,ilish,ilish macher jhol|हिल्सा,इलिश|fish|190|2|13|17|0.5|350|1|piece:100|fish
+# ---- South Indian
+rava-idli|Rava Idli|रवा इडली|rava idli|रवा इडली|south|150|25|3.5|4|1.5|320|1|piece:60|
+rava-dosa|Rava Dosa|रवा डोसा|rava dosa,sooji dosa,rawa dosa|रवा डोसा,सूजी डोसा|south|200|30|7|4|1.5|350|1|piece:90|
+set-dosa|Set Dosa|सेट डोसा|set dosa|सेट डोसा|south|170|30|3.5|4|1|250|1|piece:60|
+neer-dosa|Neer Dosa|नीर डोसा|neer dosa|नीर डोसा|south|110|23|0.8|2|0.8|100|0.3|piece:50|
+pesarattu|Pesarattu|पेसरट्टू|pesarattu,moong dosa,green gram dosa|पेसरट्टू,मूंग डोसा|south|165|22|4.5|8|4|250|1|piece:80|
+ghee-roast-dosa|Ghee Roast Dosa|घी रोस्ट डोसा|ghee roast dosa,paper dosa,ghee dosa|घी रोस्ट डोसा,पेपर डोसा|south|230|33|9|4|1.2|300|1|piece:100|dairy
+mysore-masala-dosa|Mysore Masala Dosa|मैसूर मसाला डोसा|mysore masala dosa,mysore dosa|मैसूर मसाला डोसा|south|260|36|10|5|2|450|2|piece:150|
+sambar-vada|Sambar Vada|सांभर वड़ा|sambar vada,vada sambar|सांभर वड़ा|south|160|18|7|6|3|450|1.5|piece:80|
+masala-vada|Masala Vada|मसाला वड़ा|masala vada,paruppu vadai,chana dal vada|मसाला वड़ा|south|290|28|16|11|6|450|1|piece:40|
+idiyappam|Idiyappam|इडियप्पम|idiyappam,string hoppers,noolputtu|इडियप्पम|south|130|28|0.7|2.5|1|5|0.2|piece:40|
+appam|Appam|अप्पम|appam,palappam|अप्पम|south|150|28|2.5|2.5|1|120|1.5|piece:60|
+puttu|Puttu|पुट्टू|puttu|पुट्टू|south|140|28|1.5|3|2|60|0.5|piece:80|
+filter-coffee|Filter Coffee (South Indian)|फिल्टर कॉफी|filter coffee,south indian coffee,kaapi,filter kaapi|फिल्टर कॉफी|drink|60|8|2|2|0|25|7|cup:150|dairy
+# ---- Snacks & street food
+pani-puri|Pani Puri (Golgappa)|पानी पूरी|pani puri,golgappa,gol gappa,puchka,phuchka|पानी पूरी,गोलगप्पा,गोल गप्पे|snack|215|30|9|3.5|2|500|4|piece:20|
+sev-puri|Sev Puri|सेव पूरी|sev puri|सेव पूरी|snack|260|30|13|5|3|550|5|piece:25|
+bhel-puri|Bhel Puri|भेल पूरी|bhel puri,bhel|भेल पूरी,भेल|snack|170|28|5|4|3|450|6|plate:150|
+dahi-puri|Dahi Puri|दही पूरी|dahi puri|दही पूरी|snack|190|24|8|5|2|450|6|plate:150|dairy
+papdi-chaat|Papdi Chaat|पापड़ी चाट|papdi chaat,dahi papdi chaat|पापड़ी चाट|snack|200|25|9|5|2.5|500|6|plate:150|dairy
+aloo-chaat|Aloo Chaat|आलू चाट|aloo chaat|आलू चाट|snack|160|22|7|3|2.5|450|2|plate:150|
+samosa-chaat|Samosa Chaat|समोसा चाट|samosa chaat|समोसा चाट|snack|220|26|10|5|3|550|5|plate:200|dairy
+raj-kachori|Raj Kachori|राज कचौरी|raj kachori|राज कचौरी|snack|260|30|13|6|3|550|6|piece:100|dairy
+dabeli|Dabeli|दाबेली|dabeli,kutchi dabeli|दाबेली|snack|270|38|11|6|3|550|8|piece:120|
+sabudana-vada|Sabudana Vada|साबूदाना वड़ा|sabudana vada|साबूदाना वड़ा|snack|270|36|13|3|1.5|250|1|piece:50|
+dahi-vada|Dahi Vada|दही वड़ा|dahi vada,dahi bhalla,dahi bada,curd vada|दही वड़ा,दही भल्ला|snack|165|20|7|6|2|350|5|piece:60|dairy
+aloo-bonda|Aloo Bonda|आलू बोंडा|aloo bonda,batata vada,bonda,potato bonda|आलू बोंडा,बटाटा वड़ा|snack|250|27|14|5|3|400|1|piece:60|
+mirchi-bajji|Mirchi Bajji|मिर्ची बज्जी|mirchi bajji,mirchi pakora,chilli bajji,bhajji|मिर्ची बज्जी,मिर्ची पकोड़ा|snack|260|24|16|6|4|450|1.5|piece:40|
+khandvi|Khandvi|खांडवी|khandvi|खांडवी|snack|165|16|8|7|2|450|2|piece:25|
+khaman|Khaman Dhokla|खमन ढोकला|khaman,khaman dhokla|खमन,खमन ढोकला|snack|160|25|4|7|2|550|4|piece:35|
+fafda|Fafda|फाफड़ा|fafda|फाफड़ा|snack|440|45|25|10|3|700|1|piece:25|
+handvo|Handvo|हांडवो|handvo|हांडवो|snack|210|25|9|7|3|450|2|piece:80|
+veg-cutlet|Veg Cutlet|वेज कटलेट|veg cutlet,vegetable cutlet|वेज कटलेट|snack|200|24|9|4|3|450|2|piece:60|
+spring-roll|Spring Roll|स्प्रिंग रोल|spring roll,veg spring roll|स्प्रिंग रोल|snack|250|30|12|5|2|550|3|piece:60|
+veg-puff|Veg Puff|वेज पफ|veg puff,aloo puff,puff pastry snack|वेज पफ,पफ|snack|330|35|19|5|2|500|2|piece:80|
+egg-puff|Egg Puff|एग पफ|egg puff|एग पफ|snack|300|27|18|8|1.5|480|2|piece:90|egg
+corn-chaat|Corn Chaat|कॉर्न चाट|corn chaat,masala corn,sweet corn chaat|कॉर्न चाट,मसाला कॉर्न|snack|130|20|4|4|3|300|3|katori:100|
+popcorn|Popcorn|पॉपकॉर्न|popcorn,salted popcorn,butter popcorn|पॉपकॉर्न|snack|390|60|14|10|10|600|1|cup:20;katori:20|
+potato-chips|Potato Chips|आलू चिप्स|chips,potato chips,lays,wafers,aloo chips|चिप्स,वेफर्स,आलू चिप्स|snack|540|50|35|6|4|600|1|handful:30;piece:30|
+banana-chips|Banana Chips|केले के चिप्स|banana chips,kela chips,nendran chips|केले के चिप्स|snack|520|58|33|2|4|300|5|handful:30|
+nachos|Nachos|नाचोस|nachos,tortilla chips,doritos|नाचोस|snack|500|60|25|7|5|600|1|handful:30|
+bhujia|Aloo Bhujia / Sev|भुजिया|bhujia,aloo bhujia,sev,haldiram bhujia|भुजिया,सेव,आलू भुजिया|snack|550|42|36|14|6|900|1|handful:30|
+chivda|Chivda|चिवड़ा|chivda,chiwda,poha chivda|चिवड़ा,चिवडा|snack|470|55|24|8|5|800|3|handful:30|
+murmura|Murmura (Puffed Rice)|मुरमुरे|murmura,puffed rice,kurmura,mamra,muri|मुरमुरे,मुरमुरा|snack|380|85|0.5|7|1|20|0.5|handful:20;katori:25|
+masala-peanuts|Masala Peanuts|मसाला मूंगफली|masala peanuts,masala moongfali|मसाला मूंगफली|snack|570|20|45|22|6|500|3|handful:30|
+chicken-momos|Chicken Momos|चिकन मोमोज़|chicken momos,chicken momo|चिकन मोमोज़|snack|190|22|7|10|1|480|1|piece:25|meat
+fried-momos|Fried Momos|फ्राइड मोमोज़|fried momos,fry momos|फ्राइड मोमोज़|snack|260|28|13|8|1.5|500|1.5|piece:28|
+gobi-manchurian|Gobi Manchurian|गोभी मंचूरियन|gobi manchurian,cauliflower manchurian|गोभी मंचूरियन|snack|190|22|9|4|2|700|5|plate:200|
+veg-manchurian|Veg Manchurian|वेज मंचूरियन|veg manchurian,manchurian,veg manchurian gravy|वेज मंचूरियन,मंचूरियन|western|150|18|7|3|2|700|5|katori:150|
+# ---- Fast food & western
+cheese-sandwich|Cheese Sandwich|चीज़ सैंडविच|cheese sandwich,grilled cheese sandwich|चीज़ सैंडविच|western|290|30|14|11|2|650|4|piece:120|dairy
+grilled-sandwich|Veg Grilled Sandwich|ग्रिल्ड सैंडविच|grilled sandwich,veg grilled sandwich,bombay sandwich|ग्रिल्ड सैंडविच,बॉम्बे सैंडविच|western|230|31|8|7|3|550|4|piece:140|dairy
+club-sandwich|Club Sandwich|क्लब सैंडविच|club sandwich|क्लब सैंडविच|western|250|24|12|13|2|700|3|piece:200|meat egg
+egg-sandwich|Egg Sandwich|एग सैंडविच|egg sandwich,anda sandwich|एग सैंडविच|western|240|26|10|10|2|550|3|piece:130|egg
+chicken-sandwich|Chicken Sandwich|चिकन सैंडविच|chicken sandwich|चिकन सैंडविच|western|250|25|9|15|2|600|3|piece:160|meat
+peanut-butter-sandwich|Peanut Butter Sandwich|पीनट बटर सैंडविच|peanut butter sandwich,pb sandwich,pb toast,peanut butter toast|पीनट बटर सैंडविच|western|330|33|17|12|4|450|5|piece:80|
+veg-burger|Veg Burger|वेज बर्गर|veg burger,aloo tikki burger,mcaloo tikki|वेज बर्गर|western|270|34|11|7|3|550|5|piece:150|
+chicken-burger|Chicken Burger|चिकन बर्गर|chicken burger,mc chicken|चिकन बर्गर|western|260|26|11|13|2|600|4|piece:170|meat
+chicken-nuggets|Chicken Nuggets|चिकन नगेट्स|chicken nuggets,nuggets|चिकन नगेट्स|western|270|16|17|14|1|550|0.5|piece:20|meat
+margherita-pizza|Margherita Pizza|मार्गरीटा पिज़्ज़ा|margherita pizza,cheese pizza|मार्गरीटा पिज़्ज़ा,चीज़ पिज़्ज़ा|western|265|33|10|11|2|600|3|piece:110|dairy
+veg-pizza|Veg Pizza|वेज पिज़्ज़ा|veg pizza,farmhouse pizza,paneer pizza|वेज पिज़्ज़ा|western|250|31|10|10|2|580|3|piece:110|dairy
+chicken-pizza|Chicken / Pepperoni Pizza|चिकन पिज़्ज़ा|pepperoni pizza,chicken pizza|पेपरोनी पिज़्ज़ा,चिकन पिज़्ज़ा|western|285|31|13|12|2|700|3|piece:110|dairy meat
+pasta-white-sauce|Pasta (White Sauce)|व्हाइट सॉस पास्ता|white sauce pasta,alfredo pasta,creamy pasta|व्हाइट सॉस पास्ता|western|170|20|8|5|1.5|450|2|plate:250;katori:150|dairy
+pasta-red-sauce|Pasta (Red Sauce)|रेड सॉस पास्ता|red sauce pasta,arrabiata pasta,pasta,tomato pasta|रेड सॉस पास्ता,पास्ता|western|150|26|3|4.5|2|420|4|plate:250;katori:150|
+mac-and-cheese|Mac and Cheese|मैक एंड चीज़|mac and cheese,macaroni cheese|मैक एंड चीज़|western|200|22|9|8|1|550|3|katori:150|dairy
+spaghetti|Spaghetti (boiled)|स्पेगेटी|spaghetti,boiled pasta,plain pasta|स्पेगेटी|western|158|31|0.9|5.8|1.8|1|0.6|katori:140|
+hakka-noodles|Hakka Noodles|हक्का नूडल्स|hakka noodles, veg noodles, chowmein, chow mein|हक्का नूडल्स, चाउमीन|western|150|24|4.5|4|1.5|550|2|plate:250|
+schezwan-noodles|Schezwan Noodles|शेज़वान नूडल्स|schezwan noodles,schezwan chowmein|शेज़वान नूडल्स|western|165|25|5.5|4|1.5|700|3|plate:250|
+hot-dog|Hot Dog|हॉट डॉग|hot dog,hotdog|हॉट डॉग|western|290|24|17|10|1.5|800|4|piece:100|meat
+shawarma|Chicken Shawarma|शावरमा|shawarma,chicken shawarma,shawarma roll|शावरमा|western|240|23|10|14|1.5|650|3|piece:200|meat
+burrito|Burrito|बरिटो|burrito,veg burrito|बरिटो|western|210|28|7|8|4|600|2|piece:250|
+tacos|Tacos|टैकोस|tacos,taco|टैकोस|western|220|22|11|9|3|450|2|piece:80|
+onion-rings|Onion Rings|ओनियन रिंग्स|onion rings|ओनियन रिंग्स|western|330|38|18|4|2|600|5|piece:20|
+# ---- Packaged & bakery
+digestive-biscuit|Digestive / Marie Biscuit|डाइजेस्टिव बिस्किट|digestive biscuit,digestive,marie biscuit,marie|डाइजेस्टिव बिस्किट,मैरी बिस्किट|packaged|470|68|18|7|3|600|18|piece:15|
+cream-biscuit|Cream Biscuit|क्रीम बिस्किट|cream biscuit,oreo,bourbon,sandwich biscuit|क्रीम बिस्किट,ओरियो|packaged|480|70|20|5|2|300|35|piece:12|
+glucose-biscuit|Glucose Biscuit (Parle-G)|पारले जी|parle g,glucose biscuit,tea biscuit|पारले जी,ग्लूकोज बिस्किट|packaged|450|76|13|7|1|400|22|piece:6|
+butter-cookies|Butter Cookies|कुकीज़|cookies,butter cookies,good day,choco chip cookie|कुकीज़,कुकी|packaged|490|65|23|6|2|350|28|piece:12|
+plain-cake|Cake (plain / vanilla)|केक|cake,plain cake,vanilla cake,sponge cake,pastry|केक,पेस्ट्री|packaged|350|50|14|5|1|300|30|piece:60|
+chocolate-cake|Chocolate Cake|चॉकलेट केक|chocolate cake,choco cake|चॉकलेट केक|packaged|370|52|16|5|2|320|35|piece:80|
+brownie|Brownie|ब्राउनी|brownie,chocolate brownie|ब्राउनी|packaged|420|55|21|5|3|250|38|piece:50|
+donut|Doughnut|डोनट|donut,doughnut|डोनट|packaged|420|50|22|5|1.5|300|20|piece:60|
+croissant|Croissant|क्रोइसेंट|croissant|क्रोइसेंट|packaged|406|45|21|8|2.5|420|11|piece:60|dairy
+muffin|Muffin|मफिन|muffin,blueberry muffin|मफिन|packaged|380|50|17|5|1.5|350|28|piece:80|
+chocolate|Chocolate (milk)|चॉकलेट|chocolate,milk chocolate,dairy milk,cadbury|चॉकलेट,डेयरी मिल्क|packaged|535|59|30|8|3|80|56|piece:10;tbsp:15|dairy sweet
+dark-chocolate|Dark Chocolate (70%)|डार्क चॉकलेट|dark chocolate|डार्क चॉकलेट|packaged|600|46|43|8|11|20|24|piece:10|
+granola-bar|Granola / Cereal Bar|ग्रेनोला बार|granola bar,cereal bar,oats bar,muesli bar|ग्रेनोला बार,एनर्जी बार|packaged|420|65|15|7|5|180|30|piece:30|
+granola|Granola|ग्रेनोला|granola|ग्रेनोला|breakfast|470|64|20|10|7|50|22|katori:40|
+chocos|Chocos / Choco Cereal|चोकोस|chocos,choco cereal,kelloggs chocos|चोकोस|breakfast|385|82|3|6|5|450|30|katori:30;cup:30|
+bread-butter|Bread Butter|ब्रेड बटर|bread butter,butter toast|ब्रेड बटर,बटर टोस्ट|breakfast|310|40|13|7|2|500|4|piece:35|dairy
+bread-jam|Bread Jam|ब्रेड जैम|bread jam,jam toast|ब्रेड जैम|breakfast|270|52|4|6|2|400|18|piece:40|
+french-toast|French Toast|फ्रेंच टोस्ट|french toast|फ्रेंच टोस्ट|breakfast|230|28|9|8|1.5|400|7|piece:60|egg dairy
+pancake|Pancake|पैनकेक|pancake,pancakes|पैनकेक|breakfast|230|32|9|6|1|450|8|piece:50|egg dairy
+waffle|Waffle|वैफल|waffle|वैफल|breakfast|290|35|14|7|1.5|500|9|piece:75|egg dairy
+# ---- Sweets & desserts
+kaju-katli|Kaju Katli|काजू कतली|kaju katli,kaju barfi,cashew barfi|काजू कतली|sweet|520|52|30|11|2|40|45|piece:20|sweet dairy
+besan-ladoo|Besan Ladoo|बेसन लड्डू|besan ladoo,besan laddu|बेसन लड्डू|sweet|480|52|26|10|4|40|35|piece:40|sweet dairy
+motichoor-ladoo|Motichoor Ladoo|मोतीचूर लड्डू|motichoor ladoo,motichoor laddu|मोतीचूर लड्डू|sweet|420|55|20|6|2|30|40|piece:40|sweet dairy
+til-ladoo|Til Ladoo|तिल के लड्डू|til ladoo,tilgul,sesame ladoo|तिल के लड्डू,तिल लड्डू|sweet|480|55|24|8|5|20|45|piece:30|sweet
+coconut-ladoo|Coconut Ladoo|नारियल लड्डू|coconut ladoo,nariyal ladoo|नारियल लड्डू|sweet|450|50|26|4|5|30|42|piece:30|sweet
+rava-ladoo|Rava Ladoo|रवा लड्डू|rava ladoo,sooji ladoo|रवा लड्डू,सूजी लड्डू|sweet|430|60|18|6|2|30|38|piece:40|sweet dairy
+dry-fruit-ladoo|Dry Fruit Ladoo|ड्राई फ्रूट लड्डू|dry fruit ladoo,dates ladoo,energy ball|ड्राई फ्रूट लड्डू,एनर्जी बॉल|sweet|420|50|22|8|7|30|40|piece:30|sweet
+peda|Peda|पेड़ा|peda,mathura peda,doodh peda|पेड़ा,पेडा|sweet|380|55|13|9|0|60|50|piece:25|sweet dairy
+barfi|Milk Barfi|बर्फी|barfi,burfi,milk barfi,kalakand|बर्फी,कलाकंद|sweet|400|50|18|10|0|70|48|piece:30|sweet dairy
+soan-papdi|Soan Papdi|सोन पापड़ी|soan papdi|सोन पापड़ी|sweet|480|60|24|6|2|40|42|piece:25|sweet dairy
+gajar-halwa|Gajar Halwa|गाजर का हलवा|gajar halwa,gajrela,carrot halwa|गाजर का हलवा,गाजर हलवा|sweet|180|24|8|3|1.5|50|20|katori:100|sweet dairy
+moong-dal-halwa|Moong Dal Halwa|मूंग दाल हलवा|moong dal halwa|मूंग दाल हलवा|sweet|380|45|20|7|2|50|30|katori:80|sweet dairy
+suji-halwa|Sooji Halwa (Sheera)|सूजी का हलवा|suji halwa,sooji halwa,rava sheera,sheera,semolina halwa|सूजी का हलवा,शीरा|sweet|250|38|10|3|1|40|22|katori:100|sweet dairy
+rasmalai|Rasmalai|रसमलाई|rasmalai,ras malai|रसमलाई|sweet|190|25|8|6|0|60|22|piece:70|sweet dairy
+imarti|Imarti|इमरती|imarti|इमरती|sweet|370|60|14|4|1|40|45|piece:40|sweet
+malpua|Malpua|मालपुआ|malpua,malpuwa|मालपुआ|sweet|350|48|16|5|1|60|30|piece:60|sweet dairy
+rabri|Rabdi|रबड़ी|rabri,rabdi|रबड़ी,रबडी|sweet|260|28|13|8|0|90|26|katori:80|sweet dairy
+payasam|Payasam|पायसम|payasam,paayasam,semiya payasam|पायसम|sweet|150|25|4.5|3|0.5|50|18|katori:100|sweet dairy
+phirni|Phirni|फिरनी|phirni,firni|फिरनी|sweet|160|26|5|4|0.2|60|20|katori:100|sweet dairy
+basundi|Basundi|बासुंदी|basundi|बासुंदी|sweet|220|26|10|7|0|80|24|katori:100|sweet dairy
+sandesh|Sandesh|संदेश|sandesh|संदेश|sweet|300|40|11|10|0|60|38|piece:25|sweet dairy
+modak|Modak|मोदक|modak,ukadiche modak|मोदक|sweet|260|40|9|4|2|30|25|piece:40|sweet
+puran-poli|Puran Poli|पूरन पोली|puran poli,holige,obbattu,bobbatlu|पूरन पोली,पूरनपोली|sweet|290|52|7|7|3|60|25|piece:70|sweet
+shakarpara|Shakarpara|शकरपारे|shakarpara,shankarpali,shakkar pare|शकरपारे,शंकरपाली|sweet|470|65|21|6|2|80|22|piece:10|sweet
+gujiya|Gujiya|गुजिया|gujiya,karanji|गुजिया,करंजी|sweet|420|55|20|6|2|50|28|piece:50|sweet dairy
+gajak|Gajak|गजक|gajak,gazak,til patti|गजक|sweet|480|60|24|10|5|20|45|piece:20|sweet
+shrikhand|Shrikhand|श्रीखंड|shrikhand|श्रीखंड|sweet|200|32|6|5|0|40|28|katori:100|sweet dairy
+mishti-doi|Mishti Doi|मिष्टी दोई|mishti doi,mishti dahi,sweet curd|मिष्टी दोई|sweet|140|22|4.5|4|0|50|20|katori:100|sweet dairy
+ice-cream|Ice Cream|आइसक्रीम|ice cream,icecream,vanilla ice cream|आइसक्रीम|sweet|207|24|11|3.5|0.5|80|21|katori:70;cup:70|sweet dairy
+kulfi|Kulfi|कुल्फी|kulfi,malai kulfi|कुल्फी|sweet|200|22|11|5|0|70|20|piece:80|sweet dairy
+falooda|Falooda|फालूदा|falooda|फालूदा|sweet|170|28|5|4|1|60|24|glass:300|sweet dairy
+# ---- Drinks
+masala-chai|Masala Chai|मसाला चाय|masala chai,adrak chai,ginger tea,elaichi chai,kadak chai|मसाला चाय,अदरक वाली चाय|drink|55|7|1.8|1.5|0|20|6.5|cup:150|dairy
+tea-no-sugar|Tea (no sugar)|फीकी चाय|sugar free chai,tea without sugar,fiki chai,black tea,sugarfree tea|फीकी चाय,ब्लैक टी|drink|25|1.5|1.3|1.2|0|15|1.5|cup:150|dairy
+cold-coffee|Cold Coffee|कोल्ड कॉफी|cold coffee,iced coffee,frappe|कोल्ड कॉफी|drink|85|12|3|2.5|0|40|11|glass:250|dairy
+cappuccino|Cappuccino / Latte|कैपुचीनो|cappuccino,latte,coffee latte,flat white|कैपुचीनो,लाटे|drink|45|4|2|2.5|0|30|4|cup:200|dairy
+hot-chocolate|Hot Chocolate|हॉट चॉकलेट|hot chocolate,cocoa,hot cocoa|हॉट चॉकलेट|drink|80|12|2.5|3|0.5|60|10|cup:200|dairy
+bournvita|Malt Drink (Bournvita / Horlicks)|बोर्नविटा|bournvita,horlicks,boost,complan,health drink|बोर्नविटा,हॉर्लिक्स|drink|85|14|2|3.5|0|50|11|glass:250|dairy
+badam-milk|Badam Milk|बादाम मिल्क|badam milk,kesar badam milk,almond milk sweet|बादाम मिल्क,केसर दूध|drink|95|12|4|3.5|0|50|11|glass:250|dairy
+haldi-milk|Haldi Doodh|हल्दी दूध|haldi doodh,turmeric milk,golden milk,haldi milk|हल्दी दूध|drink|70|7|3.5|3.2|0|45|6|glass:250|dairy
+rose-milk|Rose Milk|रोज़ मिल्क|rose milk,gulab doodh|रोज़ मिल्क|drink|85|13|2.5|3|0|45|13|glass:250|dairy
+thandai|Thandai|ठंडाई|thandai|ठंडाई|drink|120|15|5|3|0|50|14|glass:250|dairy
+mango-lassi|Mango Lassi|मैंगो लस्सी|mango lassi|मैंगो लस्सी|drink|100|17|2.5|3|0.5|50|16|glass:250|dairy
+banana-shake|Banana Shake|बनाना शेक|banana shake,banana milkshake|बनाना शेक|drink|95|14|3|3|0.8|40|11|glass:250|dairy
+chocolate-milkshake|Chocolate Milkshake|चॉकलेट मिल्कशेक|chocolate milkshake,chocolate shake,choco shake|चॉकलेट शेक|drink|115|17|4|3|0.5|60|15|glass:250|dairy
+milkshake|Milkshake (strawberry / vanilla)|मिल्कशेक|milkshake,strawberry shake,vanilla shake,shake|मिल्कशेक|drink|110|16|4|3|0|50|15|glass:250|dairy
+smoothie|Fruit Smoothie|स्मूदी|smoothie,fruit smoothie,banana smoothie|स्मूदी|drink|75|15|1|2|1.5|25|12|glass:250|dairy
+orange-juice|Orange / Mosambi Juice|संतरे का जूस|orange juice, fresh orange juice, mosambi juice, sweet lime juice|संतरे का जूस, मौसमी जूस, मोसंबी जूस|drink|45|10|0.2|0.7|0.2|1|8.5|glass:250|
+apple-juice|Apple Juice|सेब का जूस|apple juice|सेब का जूस|drink|46|11|0.1|0.1|0.2|4|9.6|glass:250|
+pomegranate-juice|Pomegranate Juice|अनार का जूस|pomegranate juice,anar juice|अनार का जूस|drink|55|13|0.3|0.2|0.1|10|12|glass:250|
+packaged-juice|Packaged Fruit Juice|फ्रूट जूस|packaged juice,fruit juice,real juice,tropicana,frooti,maaza,slice|फ्रूट जूस,फ्रूटी,माज़ा|drink|55|13|0.1|0.2|0.2|10|12.5|glass:200;bottle:200|
+sugarcane-juice|Sugarcane Juice|गन्ने का रस|sugarcane juice,ganne ka ras,ganna juice|गन्ने का रस|drink|70|18|0.2|0.2|0|10|17|glass:250|
+jaljeera|Jaljeera|जलजीरा|jaljeera,jal jeera|जलजीरा|drink|20|5|0.1|0.2|0.3|500|4|glass:250|
+aam-panna|Aam Panna|आम पन्ना|aam panna,raw mango drink|आम पन्ना|drink|60|15|0.1|0.3|0.5|200|13|glass:250|
+shikanji|Masala Shikanji|शिकंजी|shikanji,shikanjvi|शिकंजी|drink|45|11|0|0.1|0|200|10|glass:250|
+soda|Soda / Sparkling Water|सोडा|soda,club soda,sparkling water,soda water|सोडा|drink|0|0|0|0|0|10|0|glass:250|
+energy-drink|Energy Drink|एनर्जी ड्रिंक|energy drink,red bull,monster|एनर्जी ड्रिंक|drink|45|11|0|0.4|0|40|11|bottle:250|
+sports-drink|Sports Drink / ORS|इलेक्ट्रोलाइट|gatorade,electral,ors,sports drink,electrolyte drink|इलेक्ट्रोल,ओआरएस|drink|25|6|0|0|0|400|5|glass:250|
+sattu-drink|Sattu Drink|सत्तू शरबत|sattu drink,sattu sharbat,sattu|सत्तू,सत्तू शरबत|drink|85|14|1.5|5|2|250|1|glass:250|
+beer|Beer|बीयर|beer,lager|बीयर|drink|43|3.6|0|0.5|0|4|0.1|bottle:330|
+whisky|Whisky / Rum / Vodka (one peg)|व्हिस्की|whisky,whiskey,rum,vodka,scotch,peg|व्हिस्की,रम,वोडका|drink|250|0|0|0|0|0|0|piece:30|
+wine|Wine|वाइन|wine,red wine,white wine|वाइन|drink|83|2.6|0|0.1|0|5|0.8|glass:150|
+# ---- Fruits
+pomegranate|Pomegranate|अनार|pomegranate,anar,pomegranate seeds|अनार|fruit|83|19|1.2|1.7|4|3|14|katori:100;piece:200|
+pineapple|Pineapple|अनानास|pineapple,ananas|अनानास|fruit|50|13|0.1|0.5|1.4|1|10|katori:100;piece:80|
+mosambi|Mosambi (sweet lime)|मौसमी|sweet lime,mosambi fruit|मौसमी|fruit|43|9|0.3|0.8|1.5|1|8|piece:150|
+strawberry|Strawberries|स्ट्रॉबेरी|strawberry,strawberries|स्ट्रॉबेरी|fruit|32|7.7|0.3|0.7|2|1|4.9|katori:100;piece:15|
+kiwi|Kiwi|कीवी|kiwi,kiwi fruit|कीवी|fruit|61|15|0.5|1.1|3|3|9|piece:75|
+pear|Pear|नाशपाती|pear,nashpati|नाशपाती|fruit|57|15|0.1|0.4|3.1|1|9.8|piece:150|
+plum|Plum (Aloo Bukhara)|आलूबुखारा|plum,aloo bukhara,alubukhara|आलूबुखारा,आलू बुखारा|fruit|46|11|0.3|0.7|1.4|0|10|piece:60|
+peach|Peach|आड़ू|peach,aadu|आड़ू|fruit|39|10|0.3|0.9|1.5|0|8|piece:120|
+litchi|Litchi|लीची|litchi,lychee|लीची|fruit|66|17|0.4|0.8|1.3|1|15|piece:10;katori:100|
+chikoo|Chikoo (Sapota)|चीकू|chikoo,chiku,sapota,sapodilla|चीकू|fruit|83|20|1.1|0.4|5.3|12|14|piece:90|
+jamun|Jamun|जामुन|jamun,java plum,black plum|जामुन|fruit|62|14|0.2|0.7|0.9|15|9|katori:100|
+sitaphal|Custard Apple (Sitaphal)|सीताफल|sitaphal,custard apple,sharifa|सीताफल,शरीफा|fruit|94|24|0.3|2.1|4.4|9|19|piece:150|
+muskmelon|Muskmelon (Kharbuja)|खरबूजा|muskmelon,kharbuja,cantaloupe,melon|खरबूजा|fruit|34|8|0.2|0.8|0.9|16|7.9|katori:150|
+ripe-jackfruit|Jackfruit (ripe)|पका कटहल|ripe jackfruit,jackfruit,pakka kathal|पका कटहल|fruit|95|23|0.6|1.7|1.5|2|19|katori:100|
+fig-fresh|Fig (fresh)|अंजीर|fresh fig,fig,anjeer fresh|ताज़ा अंजीर|fruit|74|19|0.3|0.8|2.9|1|16|piece:50|
+avocado|Avocado|एवोकाडो|avocado|एवोकाडो|fruit|160|8.5|15|2|6.7|7|0.7|piece:150|
+blueberries|Blueberries|ब्लूबेरी|blueberry,blueberries|ब्लूबेरी|fruit|57|14|0.3|0.7|2.4|1|10|katori:100|
+dragon-fruit|Dragon Fruit|ड्रैगन फ्रूट|dragon fruit|ड्रैगन फ्रूट|fruit|60|13|0.4|1.2|3|1|8|katori:100|
+amla|Amla|आंवला|amla,indian gooseberry|आंवला|fruit|44|10|0.6|0.9|4.3|1|0|piece:30|
+coconut-fresh|Coconut (fresh)|नारियल|fresh coconut,coconut,nariyal,coconut malai|नारियल,नारियल की गिरी|nuts|354|15|33|3.3|9|20|6|piece:30;katori:50|
+# ---- Nuts, seeds & dry fruits
+pistachios|Pistachios|पिस्ता|pistachio,pista,pistachios|पिस्ता|nuts|560|28|45|20|10|1|8|handful:30;piece:1|
+raisins|Raisins (Kishmish)|किशमिश|raisins,kishmish|किशमिश|nuts|299|79|0.5|3|3.7|11|59|handful:30;tbsp:10|
+anjeer|Dried Figs (Anjeer)|सूखा अंजीर|dried figs,anjeer,dry fig|अंजीर,सूखे अंजीर|nuts|249|64|0.9|3.3|9.8|10|48|piece:20|
+dried-apricot|Dried Apricot (Khubani)|खुबानी|dried apricot,khubani,apricot|खुबानी,सूखी खुबानी|nuts|241|63|0.5|3.4|7.3|10|53|piece:10|
+chia-seeds|Chia Seeds|चिया सीड्स|chia seeds,chia|चिया सीड्स,चिया|nuts|486|42|31|17|34|16|0|tbsp:12;tsp:4|
+flax-seeds|Flax Seeds (Alsi)|अलसी|flax seeds,flaxseed,alsi,linseed|अलसी,फ्लैक्स सीड्स|nuts|534|29|42|18|27|30|1.6|tbsp:10;tsp:3|
+pumpkin-seeds|Pumpkin Seeds|कद्दू के बीज|pumpkin seeds,pepitas|कद्दू के बीज|nuts|559|11|49|30|6|7|1.4|tbsp:10|
+sunflower-seeds|Sunflower Seeds|सूरजमुखी के बीज|sunflower seeds|सूरजमुखी के बीज|nuts|584|20|51|21|8.6|9|2.6|tbsp:10|
+magaz|Melon Seeds (Magaz)|मगज|melon seeds,magaz,char magaz|मगज|nuts|557|15|47|28|3|10|1|tbsp:10|
+dry-coconut|Dry Coconut (Copra)|सूखा नारियल|dry coconut,copra,khopra,sukha nariyal|सूखा नारियल,खोपरा|nuts|650|24|62|7|16|20|7|piece:15|
+mixed-nuts|Mixed Nuts|मिक्स नट्स|mixed nuts,dry fruits,assorted nuts|मिक्स नट्स,ड्राई फ्रूट्स|nuts|600|20|50|18|7|5|5|handful:30|
+trail-mix|Trail Mix|ट्रेल मिक्स|trail mix,dry fruit mix|ट्रेल मिक्स|nuts|470|45|28|12|6|50|30|handful:30|
+# ---- Salads & raw
+cucumber|Cucumber|खीरा|cucumber,kheera,kakdi|खीरा,ककड़ी|salad|15|3.6|0.1|0.7|0.5|2|1.7|piece:100;katori:80|
+tomato|Tomato|टमाटर|tomato,tamatar,raw tomato|टमाटर|salad|18|3.9|0.2|0.9|1.2|5|2.6|piece:100|
+carrot|Carrot|गाजर|carrot,gajar,raw carrot|गाजर|salad|41|10|0.2|0.9|2.8|69|4.7|piece:70;katori:80|
+beetroot|Beetroot|चुकंदर|beetroot,chukandar,beet|चुकंदर|salad|43|10|0.2|1.6|2.8|78|6.8|piece:100|
+onion-raw|Onion (raw)|प्याज़|raw onion,onion,pyaz,pyaaz|कच्चा प्याज,प्याज|salad|40|9|0.1|1.1|1.7|4|4.2|piece:80|
+green-salad|Green Salad|हरा सलाद|green salad,veg salad,garden salad,kachumber salad|हरा सलाद,कचुंबर|salad|25|5|0.3|1.2|1.5|20|2.5|plate:150;katori:100|
+kachumber|Kachumber|कचुंबर|kachumber,onion tomato cucumber salad|कचुंबर सलाद|salad|30|6|0.3|1.2|1.5|150|3|katori:100|
+sprouts-salad|Sprouts Salad|स्प्राउट्स सलाद|sprouts salad,moong sprouts salad,sprouts chaat|स्प्राउट्स सलाद,स्प्राउट्स चाट|salad|90|13|1.5|7|4|200|2|katori:100|
+fruit-salad|Fruit Salad|फ्रूट सलाद|fruit salad,mixed fruit bowl,fruit bowl|फ्रूट सलाद|salad|55|13|0.3|0.8|1.8|3|10|katori:150|
+fruit-chaat|Fruit Chaat|फ्रूट चाट|fruit chaat|फ्रूट चाट|salad|65|15|0.4|0.9|2|120|11|katori:150|
+caesar-salad|Caesar Salad|सीज़र सलाद|caesar salad|सीज़र सलाद|salad|130|8|9|5|1.5|350|2|plate:200|dairy
+greek-salad|Greek Salad|ग्रीक सलाद|greek salad|ग्रीक सलाद|salad|110|6|8|3.5|1.5|300|3|plate:200|dairy
+coleslaw|Coleslaw|कोलस्लॉ|coleslaw|कोलस्लॉ|salad|150|10|12|1|1.8|250|7|katori:100|
+paneer-salad|Paneer Salad|पनीर सलाद|paneer salad|पनीर सलाद|salad|130|6|8|9|1.5|200|2|plate:200|dairy
+chicken-salad|Chicken Salad|चिकन सलाद|chicken salad,grilled chicken salad|चिकन सलाद|salad|120|4|5|14|1.5|250|2|plate:250|meat
+# ---- Fitness & protein
+whey-isolate|Whey Isolate|वे आइसोलेट|whey isolate,isolate protein|वे आइसोलेट|fitness|365|2|1|90|0|300|1|scoop:30|dairy
+casein|Casein Protein|केसीन प्रोटीन|casein,casein protein,micellar casein|केसीन|fitness|370|8|2|78|0|350|3|scoop:33|dairy
+plant-protein|Plant Protein Powder|प्लांट प्रोटीन|plant protein,vegan protein,pea protein|प्लांट प्रोटीन|fitness|380|10|6|75|3|600|2|scoop:33|
+mass-gainer|Mass Gainer|मास गेनर|mass gainer,weight gainer,gainer|मास गेनर|fitness|380|68|5|20|2|250|20|scoop:100|dairy
+protein-shake|Protein Shake (whey + milk)|प्रोटीन शेक|protein shake,whey shake,whey with milk,protein smoothie|प्रोटीन शेक|fitness|85|6|2|12|0|70|5|glass:300|dairy
+soya-chaap|Soya Chaap|सोया चाप|soya chaap,soy chaap,soya chap|सोया चाप|fitness|190|10|9|18|3|480|1|piece:60|
+oats-chilla|Oats Chilla|ओट्स चीला|oats chilla,oats cheela|ओट्स चीला|fitness|150|20|4.5|7|3|250|1|piece:70|
+# ---- Fats, chutneys & sides
+coconut-chutney|Coconut Chutney|नारियल चटनी|coconut chutney,nariyal chutney|नारियल चटनी|condiment|180|8|16|2|4|150|2|tbsp:20;katori:50|
+tomato-chutney|Tomato Chutney|टमाटर चटनी|tomato chutney,tamatar chutney|टमाटर चटनी|condiment|70|8|4|1.5|2|300|5|tbsp:20|
+green-chutney|Green Chutney (mint / coriander)|हरी चटनी|green chutney,mint chutney,pudina chutney,dhaniya chutney|हरी चटनी,पुदीना चटनी|condiment|35|5|1|2|2|300|1|tbsp:15|
+imli-chutney|Imli Chutney (sweet)|इमली की चटनी|imli chutney,tamarind chutney,sweet chutney,meethi chutney|इमली की चटनी,मीठी चटनी|condiment|180|44|0.3|1|2|300|35|tbsp:15|
+pickle|Pickle (Achar)|अचार|pickle,achar,mango pickle,lime pickle|अचार|condiment|150|8|12|2|4|3000|2|tsp:10|
+mayonnaise|Mayonnaise|मेयोनेज़|mayonnaise,mayo|मेयोनेज़|condiment|680|1|75|1|0|600|1|tbsp:14|
+schezwan-sauce|Schezwan Sauce|शेज़वान सॉस|schezwan sauce,szechuan sauce|शेज़वान सॉस|condiment|120|18|5|2|2|1800|10|tbsp:15|
+honey|Honey|शहद|honey,shahad|शहद|condiment|304|82|0|0.3|0.2|4|82|tsp:7;tbsp:21|
+jaggery|Jaggery (Gur)|गुड़|jaggery,gur,gud|गुड़,गुड|condiment|383|95|0.1|0.4|0|30|85|tsp:7;piece:15|
+jam|Jam|जैम|jam,fruit jam,mixed fruit jam|जैम|condiment|250|65|0.1|0.4|0.8|20|50|tbsp:20|
+chocolate-spread|Chocolate Spread|चॉकलेट स्प्रेड|chocolate spread,nutella|नुटेला,चॉकलेट स्प्रेड|condiment|540|57|31|6|3|40|56|tbsp:18|
+cooking-oil|Cooking Oil|तेल|oil,cooking oil,refined oil,sunflower oil,mustard oil,tel|तेल|condiment|900|0|100|0|0|0|0|tsp:5;tbsp:14|
+# ---- More regional dishes
+punjabi-chole|Chole (restaurant style)|पंजाबी छोले|punjabi chole,amritsari chole,pindi chole|पंजाबी छोले,पिंडी छोले|dal|150|20|5.5|7.5|6|320|2.5|katori:180|
+dal-baati|Dal Baati|दाल बाटी|dal baati,baati,rajasthani baati|दाल बाटी,बाटी|bread|290|40|11|8|4|350|2|piece:80|dairy
+litti-chokha|Litti Chokha|लिट्टी चोखा|litti chokha,litti,chokha|लिट्टी चोखा,लिट्टी|bread|240|35|8|8|5|400|2|piece:70|
+indori-poha|Indori Poha|इंदौरी पोहा|indori poha|इंदौरी पोहा|breakfast|140|25|3.5|3|1.5|300|3|plate:200|
+kanda-poha|Kanda Poha|कांदा पोहा|kanda poha,onion poha,pyaz poha|कांदा पोहा,प्याज़ पोहा|breakfast|135|25|3|3|1.5|290|1.5|plate:200|
+sabudana-kheer|Sabudana Kheer|साबूदाना खीर|sabudana kheer,tapioca pudding|साबूदाना खीर|sweet|150|25|4|3|0.3|40|15|katori:100|sweet dairy
+thukpa|Thukpa|थुक्पा|thukpa|थुक्पा|western|90|13|2.5|5|1.5|550|1.5|katori:300|meat
+bhaji-only|Bhaji (pav bhaji, no pav)|पाव भाजी की भाजी|bhaji only,pav bhaji bhaji|पाव भाजी की भाजी|veg|120|14|6|3|3.5|480|4|katori:150|dairy
+hyderabadi-biryani|Hyderabadi Dum Biryani (chicken)|हैदराबादी बिरयानी|hyderabadi biryani,dum biryani,hyderabadi chicken biryani|हैदराबादी बिरयानी,दम बिरयानी|rice|175|20|7|9|1|430|1|plate:300|meat
+veg-kathi-roll|Kathi Roll (veg)|काठी रोल|kathi roll,veg kathi roll,veg roll,frankie|काठी रोल,वेज रोल|western|230|30|9|6|3|550|3|piece:170|
+dry-chutney-pav|Pav with Chutney (dry vada pav)|सूखी चटनी पाव|dry chutney pav|सूखी चटनी पाव|snack|290|47|8|7|3|600|4|piece:60|
+# ---- Raw staples (for logging by weight)
+atta|Whole Wheat Flour (Atta, raw)|आटा|atta,wheat flour,gehun ka atta|आटा,गेहूं का आटा|rice|340|72|1.5|12|11|2|0.4|tbsp:10;katori:100|raw
+maida|Maida (Refined Flour, raw)|मैदा|maida,refined flour,all purpose flour|मैदा|rice|348|74|1|10|2.7|2|0.3|tbsp:10;katori:100|raw
+besan|Besan (Gram Flour, raw)|बेसन|besan,gram flour,chickpea flour|बेसन|dal|387|58|7|22|10|64|11|tbsp:10;katori:80|raw
+sooji|Sooji / Rava (raw)|सूजी|sooji,suji,rava,semolina,rawa|सूजी,रवा|rice|348|73|0.8|10|3|1|1|tbsp:12;katori:100|raw
+rice-raw|Rice (raw, uncooked)|कच्चा चावल|raw rice,uncooked rice,basmati raw|कच्चा चावल|rice|350|78|0.5|7|1.3|5|0.1|katori:100|raw
+raw-dal|Dal (raw, uncooked)|कच्ची दाल|raw dal,uncooked dal|कच्ची दाल|dal|345|60|1.5|23|11|15|2|katori:100;tbsp:15|raw
+raw-poha|Poha (raw flakes)|कच्चा पोहा|raw poha,poha flakes,flattened rice|पोहा फ्लेक्स|rice|350|77|1.2|6.6|1|10|1|katori:50|raw
+corn-flour|Corn Flour|कॉर्न फ्लोर|corn flour,cornstarch,cornflour|कॉर्न फ्लोर|rice|360|85|1|6|2|10|0|tbsp:8|raw
+# ---- More vegetables & sides
+boiled-peas|Green Peas (boiled)|उबले मटर|boiled peas,green peas,matar boiled|उबले मटर,हरी मटर|veg|80|14|0.4|5.4|5.5|5|5.7|katori:100|
+boiled-spinach|Palak (boiled / sauteed)|उबला पालक|boiled spinach,steamed spinach,palak boiled|उबला पालक|veg|35|4|1|3|2.5|60|0.5|katori:100|
+steamed-vegetables|Steamed Vegetables|उबली सब्जियां|steamed vegetables,boiled vegetables,steamed veggies|उबली सब्जियां|veg|45|8|0.5|2|3|30|3|katori:150|
+baked-beans|Baked Beans|बेक्ड बीन्स|baked beans|बेक्ड बीन्स|dal|95|18|0.5|5|4.7|400|5|katori:100|
+broccoli|Broccoli (steamed / stir fry)|ब्रोकली|broccoli,broccoli stir fry,steamed broccoli|ब्रोकली|veg|55|6|3|3.5|3|50|1.5|katori:100|
+tandoori-aloo|Tandoori Aloo|तंदूरी आलू|tandoori aloo,achari aloo|तंदूरी आलू|snack|130|18|5|3|2.5|350|1.5|piece:40|
+hara-bhara-kabab|Hara Bhara Kabab|हरा भरा कबाब|hara bhara kabab,hara bhara kebab,veg kebab|हरा भरा कबाब|snack|190|20|9|7|4|450|2|piece:40|
+aloo-posto|Aloo Posto|आलू पोस्तो|aloo posto|आलू पोस्तो|veg|140|14|8|3|2.5|250|1|katori:150|
+undhiyu|Undhiyu|उंधियू|undhiyu|उंधियू|veg|140|14|8|4|4|350|3|katori:150|
+sev-tamatar|Sev Tamatar Sabzi|सेव टमाटर की सब्जी|sev tamatar,sev tomato sabzi|सेव टमाटर|veg|170|14|11|4|2|450|4|katori:150|
+vegetable-stew|Vegetable Stew (Kerala)|वेज स्ट्यू|veg stew,kerala stew,ishtu|वेज स्ट्यू|veg|80|8|5|2|2|250|3|katori:150|
+kadhi-pakora|Kadhi Pakora|कढ़ी पकोड़ा|kadhi pakora,punjabi kadhi|कढ़ी पकोड़ा,पंजाबी कढ़ी|dairy|120|11|7|3.5|1.5|400|3|katori:180|dairy
+rasam-rice|Rasam Rice|रसम राइस|rasam rice|रसम राइस|rice|110|20|2|3|1.5|350|1.5|plate:300;katori:200|
+# ---- More meat, fish & egg
+kerala-fish-curry|Kerala Fish Curry (Meen Curry)|मीन करी|meen curry,kerala fish curry,fish curry kerala|मीन करी|fish|130|4|9|10|1|380|1.5|katori:150|fish
+chicken-ghee-roast|Chicken Ghee Roast|चिकन घी रोस्ट|ghee roast chicken,chicken ghee roast|चिकन घी रोस्ट|meat|210|5|15|14|1|420|2|katori:150|meat dairy
+mutton-chukka|Mutton Chukka|मटन चुक्का|mutton chukka,mutton sukka,mutton fry|मटन चुक्का|meat|230|4|16|18|1|450|1|katori:100|meat
+kosha-mangsho|Kosha Mangsho|कोशा मांगशो|kosha mangsho,bengali mutton curry|कोशा मांगशो|meat|220|5|15|16|1|460|2|katori:150|meat
+chingri-malai-curry|Chingri Malai Curry|चिंगड़ी मलाई करी|chingri malai curry,prawn malai curry|चिंगड़ी मलाई करी|fish|160|5|11|11|1|400|2|katori:150|fish dairy
+egg-roast|Kerala Egg Roast|एग रोस्ट|egg roast,kerala egg roast|एग रोस्ट|egg|140|6|9|9|1|380|2|katori:120|egg
+chicken-manchurian|Chicken Manchurian|चिकन मंचूरियन|chicken manchurian|चिकन मंचूरियन|western|190|14|10|11|1|700|4|katori:150|meat
+chilli-chicken|Chilli Chicken|चिली चिकन|chilli chicken,chili chicken|चिली चिकन|meat|210|10|12|15|1|650|3|plate:200|meat
+fish-and-chips|Fish and Chips|फिश एंड चिप्स|fish and chips|फिश एंड चिप्स|western|230|20|12|12|1.5|450|0.5|plate:250|fish
+# ---- Indo-Chinese, street & international
+dimsum|Veg Dimsum|दिमसम|dimsum,dim sum,veg dimsum|दिमसम,डिमसम|snack|130|20|3|5|1.5|400|1.5|piece:30|
+sushi|Sushi Roll|सुशी|sushi,sushi roll|सुशी|western|145|28|1|5|1|400|3|piece:30|fish
+falafel|Falafel|फलाफल|falafel|फलाफल|snack|330|32|18|13|5|300|1|piece:25|
+jhalmuri|Jhalmuri|झालमुड़ी|jhalmuri,jhal muri|झालमुड़ी|snack|200|32|6|5|3|450|3|katori:60|
+bun-maska|Bun Maska|बन मस्का|bun maska,maska pav|बन मस्का|bread|330|45|13|7|2|450|5|piece:70|dairy
+bedmi-puri|Bedmi Puri|बेड़मी पूरी|bedmi puri|बेड़मी पूरी|bread|350|40|18|7|3|300|1|piece:40|
+sol-kadhi|Sol Kadhi|सोल कढ़ी|sol kadhi,kokum kadhi|सोल कढ़ी|drink|45|4|2.5|1|0.5|250|3|glass:200|
+kokum-sharbat|Kokum Sharbat|कोकम शरबत|kokum sharbat,kokum juice|कोकम शरबत|drink|50|12|0.1|0.2|0.5|20|11|glass:250|
+lemon-tea|Lemon Tea|लेमन टी|lemon tea,nimbu chai|लेमन टी|drink|20|5|0|0|0|5|4|cup:150|
+kadha|Kadha (herbal)|काढ़ा|kadha,herbal kadha,tulsi kadha|काढ़ा,तुलसी काढ़ा|drink|20|4|0|0.2|0|10|3|cup:150|
+salted-lassi|Salted Lassi|नमकीन लस्सी|salted lassi,namkeen lassi|नमकीन लस्सी|drink|55|5|2.5|3|0|300|4|glass:250|dairy
+# ---- Breakfast & desserts extra
+muesli-milk|Muesli / Cereal with Milk|दूध के साथ म्यूसली|muesli with milk,cereal with milk,cornflakes with milk|दूध के साथ म्यूसली,दूध कॉर्नफ्लेक्स|breakfast|95|17|1.8|3.5|1.5|90|8|katori:200|dairy
+overnight-oats|Overnight Oats|ओवरनाइट ओट्स|overnight oats|ओवरनाइट ओट्स|breakfast|120|16|4|5|3|40|6|cup:200|dairy
+avocado-toast|Avocado Toast|एवोकाडो टोस्ट|avocado toast|एवोकाडो टोस्ट|breakfast|220|22|13|6|6|300|1.5|piece:90|
+seviyan-kheer|Seviyan Kheer|सेवइयां|seviyan,seviyan kheer,vermicelli kheer|सेवइयां,सेवई की खीर|sweet|160|26|5|3.5|0.5|45|18|katori:100|sweet dairy
+custard|Custard|कस्टर्ड|custard,fruit custard|कस्टर्ड|sweet|120|20|3|3|0.3|60|16|katori:100|sweet dairy
+cheesecake|Cheesecake|चीज़केक|cheesecake|चीज़केक|sweet|320|26|22|6|0.5|300|20|piece:100|sweet dairy egg
+sabudana-porridge|Sabudana Porridge (fasting)|साबूदाना पोरिज|sabudana porridge,vrat porridge|साबूदाना पोरिज|breakfast|140|28|2.5|1|0.5|20|8|katori:150|

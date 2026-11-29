@@ -46,7 +46,11 @@ export interface HistoryDay {
 }
 export interface Food {
   id: string; name: string; nameHi?: string; aliases: string[]; servings: Record<string, number>;
-  per100: Nutrients; custom: boolean;
+  per100: Nutrients & { fibre?: number }; custom: boolean;
+  /** Category slug (see foodCategories); custom foods have none. */
+  category?: string;
+  /** What it contains: dairy, egg, chicken (all meat), fish. */
+  contains?: string[];
 }
 /** A food to add: nutrition is for ONE serving (e.g. 1 piece of 80 g). */
 export interface FoodDef { name: string; aliases?: string; unit: string; grams: number; kcal: number; protein: number; carbs: number; fat: number }
@@ -83,6 +87,7 @@ export const api = {
   addWater: (date: string, ml: number) => post<Diary>('/api/diary/diary/water', { date, ml }),
   setGoals: (goals: Partial<Nutrients & { water: number }>) =>
     fetch('/api/diary/goals', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(goals) }).then((r) => json<Nutrients & { water: number }>(r)),
+  foodCategories: () => fetch('/api/diary/foods/categories').then((r) => json<Record<string, string>>(r)),
   foods: () => fetch('/api/diary/foods?all=1').then((r) => json<Food[]>(r)),
   addFood: (def: Omit<FoodDef, 'aliases'> & { aliases?: string | string[] }) => post<Food>('/api/diary/foods', def),
   removeFood: (id: string) => fetch(`/api/diary/foods/${encodeURIComponent(id)}`, { method: 'DELETE' }).then((r) => json<{ ok: true }>(r)),
