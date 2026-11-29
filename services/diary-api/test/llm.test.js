@@ -2,6 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 
+// These tests are about the AI path, so the rules fast path (which skips the AI for simple sentences) is off here.
+process.env.PARSE_FAST = '0';
+
 // A fake OpenAI-compatible server stands in for the real model, so these tests need no key or network.
 let answer = {};
 let queue = []; // answers served first, one per model call (for the re-ask in diet checks)
@@ -304,4 +307,11 @@ test('model errors, timeouts-by-garbage and bad json all fall back to the rules'
   assert.equal((await parse('2 roti')).source, 'rules');
   answer = { intent: 'launch_missiles' };
   assert.equal((await parse('2 roti')).source, 'rules');
+});
+
+test('the AI gets hadAmount from the words, not from its own default quantity', async () => {
+  answer = { intent: 'log_food', items: [{ foodId: 'dosa', qty: 1, unit: 'piece' }] };
+  assert.equal((await parse('dosa khaya')).items[0].hadAmount, false);
+  answer = { intent: 'log_food', items: [{ foodId: 'dosa', qty: 2, unit: 'piece' }] };
+  assert.equal((await parse('2 dosa khaye')).items[0].hadAmount, true);
 });

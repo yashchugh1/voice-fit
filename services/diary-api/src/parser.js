@@ -123,6 +123,17 @@ function aliasesOf() {
 
 export { MET };
 
+/**
+ * Is every word of what was said about this food part of the food's own names? ("roti" yes; "roti ghee" no: ghee was
+ * said but would be lost.) The fast path only trusts the rule parser when nothing the user said is left over.
+ */
+export function chunkCovered(item) {
+  if (!item?.foodId) return false;
+  const names = new Set((aliasesOf().get(item.foodId) ?? []).flatMap((a) => a.split(' ')));
+  const words = normalise(item.raw ?? '').split(' ').filter(Boolean);
+  return words.length > 0 && words.every((w) => names.has(w) || names.has(w.replace(/s$/, '')));
+}
+
 // Spoken "no" (Latin or Devanagari), for corrections like "ek gram dal nahi, ek katori dal".
 const NO_RE = /(?:^|\s)(?:nahi|nahin|nope|no|cancel|mat|galat|ruko|नहीं|नही|ना|मत|गलत|रुको|कैंसल|रद्द)(?=\s|$)/g;
 
@@ -166,6 +177,8 @@ function aliasScore(toks, alias) {
   return overlap ? (overlap / at.length) * 4 : 0;
 }
 
+const servingKcal = (food) => nutrientsFor(food, toGrams(food, 1, defaultUnit(food))).kcal;
+
 function matchFoods(tokens) {
   // Try the words as spoken, and again with a trailing plural "s" stripped ("rotis", "eggs").
   const stemmed = tokens.map((t) => (t.length > 3 && t.endsWith('s') ? t.slice(0, -1) : t));
@@ -208,7 +221,8 @@ function parseFoodChunk(tokens) {
     grams,
     ...nutrientsFor(food, grams),
     confident,
-    alternatives: matches.slice(0, 3).map((m) => ({ id: m.food.id, name: m.food.name })),
+    // kcal of one default serving, so the app can ask "plain dosa (170) or masala dosa (350)?"
+    alternatives: matches.slice(0, 3).map((m) => ({ id: m.food.id, name: m.food.name, kcal: servingKcal(m.food) })),
   };
 }
 

@@ -1,0 +1,104 @@
+import { describe, expect, it } from 'vitest';
+import type { ParsedItem } from './api';
+import { gheePhrase, isExerciseWithoutMinutes, plan, readChoice, readGhee, vagueAmountPhrase, wantsAutoGhee, type FoodPending } from './followups';
+import { isYes, leftoverWords } from './replies';
+
+const item = (o: Partial<ParsedItem>): ParsedItem => ({ raw: 'x', foodId: 'x', name: 'X', qty: 1, unit: 'piece', kcal: 100, confident: true, hadAmount: true, alternatives: [], ...o });
+const meal = (...items: ParsedItem[]): FoodPending => ({ intent: 'log_food', meal: 'lunch', items });
+
+describe('plan: which questions are worth asking', () => {
+  it('asks nothing when the amounts are said and nothing is unclear', () => {
+    expect(plan(meal(item({ foodId: 'dal', unit: 'katori' })), 'ek katori dal')).toEqual([]);
+  });
+  it('asks "how much" once for several foods whose amount was not said', () => {
+    const p = meal(item({ foodId: 'dal', hadAmount: false }), item({ foodId: 'rice', hadAmount: false }));
+    expect(plan(p, 'dal chawal khaya')).toEqual([{ kind: 'amount', idx: [0, 1] }]);
+  });
+  it('does not bother about small items', () => {
+    expect(plan(meal(item({ foodId: 'ketchup', hadAmount: false, kcal: 17 })), 'ketchup')).toEqual([]);
+  });
+  it('asks which one for two close foods, with the choice first', () => {
+    const dosa = item({ foodId: 'dosa', confident: false, hadAmount: false, alternatives: [{ id: 'dosa', name: 'Plain Dosa', kcal: 134 }, { id: 'masala-dosa', name: 'Masala Dosa', kcal: 350 }] });
+    expect(plan(meal(dosa), 'dosa khaya')).toEqual([{ kind: 'choice', idx: 0 }, { kind: 'amount', idx: [0] }]);
+  });
+  it('asks about ghee on roti only when it was not said and no habit is remembered', () => {
+    const roti = item({ foodId: 'roti', qty: 2 });
+    expect(plan(meal(roti), '2 roti')).toEqual([{ kind: 'ghee' }]);
+    expect(plan(meal(roti), '2 roti bina ghee')).toEqual([]);
+    expect(plan(meal(roti), '2 roti', 'ghee')).toEqual([]);
+    expect(plan(meal(roti, item({ foodId: 'ghee' })), '2 roti')).toEqual([]);
+  });
+  it('never asks more than two questions', () => {
+    const p = meal(item({ foodId: 'roti', hadAmount: false }), item({ foodId: 'dal', confident: false, alternatives: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }] }));
+    expect(plan(p, 'roti dal').length).toBe(2);
+  });
+  it('applies a remembered ghee habit quietly', () => {
+    expect(wantsAutoGhee(meal(item({ foodId: 'roti' })), '2 roti', 'ghee')).toBe(true);
+    expect(wantsAutoGhee(meal(item({ foodId: 'roti' })), '2 roti', 'dry')).toBe(false);
+    expect(wantsAutoGhee(meal(item({ foodId: 'roti' })), '2 roti bina ghee', 'ghee')).toBe(false);
+  });
+});
+
+describe('reading the answers', () => {
+  it('readChoice: ordinals and words from the names', () => {
+    const alts = [{ name: 'Plain Dosa' }, { name: 'Masala Dosa' }];
+    expect(readChoice('masala', alts)).toBe(1);
+    expect(readChoice('plain wala', alts)).toBe(0);
+    expect(readChoice('pehla', alts)).toBe(0);
+    expect(readChoice('2', alts)).toBe(1);
+    expect(readChoice('hmm', alts)).toBeNull();
+  });
+  it('readGhee', () => {
+    expect(readGhee('ghee ke saath')).toBe('ghee');
+    expect(readGhee('thoda ghee')).toBe('ghee');
+    expect(readGhee('haan')).toBe('ghee');
+    expect(readGhee('bina ghee')).toBe('dry');
+    expect(readGhee('ghee nahi')).toBe('dry');
+    expect(readGhee('sukhi')).toBe('dry');
+    expect(readGhee('pata nahi')).toBe('skip');
+    expect(readGhee('banana')).toBeNull();
+  });
+  it('gheePhrase: half a teaspoon a roti, less or more when asked, an exact amount when given', () => {
+    expect(gheePhrase('ghee ke saath', 2)).toBe('1 tsp ghee');
+    expect(gheePhrase('thoda ghee', 4)).toBe('1 tsp ghee');
+    expect(gheePhrase('zyada ghee', 2)).toBe('2 tsp ghee');
+    expect(gheePhrase('1 spoon ghee', 2)).toBe('1 spoon ghee');
+    expect(gheePhrase('ghee', 1)).toBe('0.5 tsp ghee');
+  });
+  it('vagueAmountPhrase: "thodi" and "zyada" become real amounts', () => {
+    expect(vagueAmountPhrase('thodi si', item({ unit: 'katori', name: 'Dal' }))).toBe('0.5 katori Dal');
+    expect(vagueAmountPhrase('zyada', item({ unit: 'katori', name: 'Dal' }))).toBe('2 katori Dal');
+    expect(vagueAmountPhrase('2', item({ unit: 'katori' }))).toBeNull();
+  });
+});
+
+describe('isExerciseWithoutMinutes', () => {
+  it('flags a done walk with no duration only', () => {
+    expect(isExerciseWithoutMinutes('walk kiya')).toBe(true);
+    expect(isExerciseWithoutMinutes('aaj gym gaya tha')).toBe(true);
+    expect(isExerciseWithoutMinutes('30 minute walk kiya')).toBe(false);
+    expect(isExerciseWithoutMinutes('kitna walk karun?')).toBe(false);
+    expect(isExerciseWithoutMinutes('2 roti khayi')).toBe(false);
+  });
+});
+
+describe('isYes: the words people really say to confirm', () => {
+  it.each(['haan', 'हाँ।', 'de do', 'दे दो।', 'jod do', 'daal do', 'add kar do', 'ok add it', 'lagao', 'yes please', 'confirm', 'go ahead', 'जोड़ दो', 'कर दो'])('%s is a yes', (t) => {
+    expect(isYes(t.replace(/[।.]/g, ''))).toBe(true);
+  });
+  it('allows the waiting meal as a filler, but another meal is a correction', () => {
+    expect(isYes('yes add it to lunch', 'lunch')).toBe(true);
+    expect(isYes('yes add it to dinner', 'lunch')).toBe(false);
+  });
+  it.each(['nahi', 'no cancel', 'add one more roti and a dal', 'dal bhi add karo please wait', 'yes add it to lunch with dal', 'kitna bacha hai'])('%s is not a yes', (t) => {
+    expect(isYes(t)).toBe(false);
+  });
+});
+
+describe('leftoverWords: what is left of a yes once the yes-words are removed', () => {
+  it('finds the stray word speech-to-text added, and the food in a new request', () => {
+    expect(leftoverWords('hand add kar do')).toEqual(['hand']);
+    expect(leftoverWords('dal bhi add karo')).toEqual(['dal', 'bhi']);
+    expect(leftoverWords('haan add kar do')).toEqual([]);
+  });
+});

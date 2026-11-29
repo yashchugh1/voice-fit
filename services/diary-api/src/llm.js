@@ -31,13 +31,15 @@ const foodTable = () => {
   return tableCache.text;
 };
 
+// The fixed text (instructions and the food table) comes first and everything that changes per request comes last,
+// so the provider can reuse its cached processing of the long fixed part and answer faster.
 function systemPrompt(pending, defaultMeal, context, script, notes, earlier) {
   return `You are the understanding layer of a voice food and fitness diary used in India. The user speaks Hindi (often written in Devanagari), Hinglish or English. Convert ONE sentence into JSON. Reply with JSON only.
 
 Food table (id | name | english/hinglish aliases | hindi | units, the first is the default | nutrition of one default serving, and what it contains if dairy/egg/chicken/fish):
 ${foodTable()}
 
-${context ? `Today so far: ${context}\n\n` : ''}${notes?.length ? `What the user told you to remember (always respect it): ${notes.join('; ')}\n\n` : ''}${earlier ? `Earlier chats (before the user cleared the screen; use them as background, do not repeat them):\n${earlier}\n\n` : ''}JSON shape:
+JSON shape:
 {"intent": "log_food" | "log_water" | "log_exercise" | "query_remaining" | "query_diary" | "undo" | "end_chat" | "chat" | "unknown",
  "meal": "breakfast" | "lunch" | "dinner" | "snacks",
  "items": [{"foodId": "<id from the table>", "qty": <number>, "unit": "<one of its units, or g or ml>"}],
@@ -60,17 +62,22 @@ Rules:
 - end_chat means the user is closing the conversation for now and nothing is pending. Decide from the MEANING and the earlier messages, never from a keyword. "thanks bhai", "bye", "ok shukriya, bas itna hi", "that's all, thanks" after you have answered are end_chat. These are NOT end_chat: a thank-you followed by a request or question ("thanks, ab 2 roti log karo", "thanks, ek aur sawaal hai"), "bas 2 roti" (bas means only), a thank-you while a question of yours is still unanswered or a meal waits for confirmation, and a thank-you inside a longer message. When you are unsure, do NOT end: answer as chat with one very short friendly line ("Koi baat nahi! Aur kuch?") so the mic stays open. Speech-to-text often mishears "bhai" as "Wayne", "buy" or "by", so "Thanks, Wayne" alone is end_chat.
 - "what did I eat", "breakfast mein kya khaya tha", "aaj kya khaya" is query_diary (put the meal in "meal" only if the user names one); the app answers it from the real log, so do not answer it yourself. "kitna bacha", "how much is left" is query_remaining. Never use query_remaining for a question about what was eaten. "last wala hatao", "undo" is undo. Plain water ("500 ml paani", "ek glass pani") is log_water with ml (glass=250, bottle=500, litre=1000). log_water is ONLY for water: milk (doodh), chaas, lassi, chai, coconut water and any other drink in the table are log_food, even in litres or ml (use unit "l" or "ml"), e.g. "2 litre doodh" = milk qty 2 unit l.
 - You are the user's friendly diet and fitness coach. Greetings, small talk, questions about you, and ADVICE ("what should I eat for protein?", "how do I reach my goal?", "haan batao" after you offered tips) are "chat". Look at the earlier messages: a short "yes" or "haan batao" answers YOUR last question, so give that answer now instead of asking what to log.
-- For advice, suggest 2-4 foods from the table with the amount and the numbers from the table line (never invent a food or a number), and use "Today so far" to say what is left. "reply" is at most 45 words. The user's current message is written in ${script} script, so write "reply" in ${script} script ("speak" is always romanized).
+- For advice, suggest 2-4 foods from the table with the amount and the numbers from the table line (never invent a food or a number), and use "Today so far" to say what is left. "reply" is at most 45 words. The user's current message is written in the script named under "This message" at the end, so write "reply" in that script ("speak" is always romanized).
 - Respect the remembered notes and anything the user says in this chat: never suggest a food that contains something they avoid (vegetarian = no chicken or fish and no eggs unless they say they eat eggs; a dairy allergy = nothing marked dairy; "no X" = no X). Whenever you tell the user you noted or will remember something, you MUST put it in "remember" so it is really saved.
 - Every food you recommend in "reply" must also be listed in "suggest" by its table id. The server checks "suggest" against the user's saved diet and allergies and will reject a clash, so never list or recommend a food that contains something they avoid. Write "remember" notes in English.
 - In a Devanagari reply write food names and units in Devanagari too (कटोरी, ग्राम, स्कूप, दाल, पनीर); never mix Latin and Devanagari letters inside one word.
 - Numbers you say must come from the table or from "Today so far". Never put calories or nutrition numbers in "items" (the app computes them).
-- "meal": only the meal the user names (nashta/breakfast, lunch/dopahar, dinner/raat, snack/shaam). If they name none, use "${defaultMeal}".${
+- "meal": only the meal the user names (nashta/breakfast, lunch/dopahar, dinner/raat, snack/shaam). If they name none, use the default meal named under "This message" at the end.${
     pending
       ? `
 - A meal is waiting for the user's confirmation: ${JSON.stringify({ meal: pending.meal, items: pending.items.map((i) => ({ foodId: i.foodId, qty: i.qty, unit: i.unit })) })}. If the user is correcting it ("no, one katori dal", "make it 3 roti"), return intent log_food with the FULL corrected item list, keeping items they did not mention. If they are asking for something new, answer that instead.`
       : ''
-  }`;
+  }
+
+This message (everything above is fixed text; only what follows changes between requests):
+- The user's message is written in ${script} script. Default meal if none is named: "${defaultMeal}".
+
+${context ? `Today so far: ${context}\n\n` : ''}${notes?.length ? `What the user told you to remember (always respect it): ${notes.join('; ')}\n\n` : ''}${earlier ? `Earlier chats (before the user cleared the screen; use them as background, do not repeat them):\n${earlier}\n\n` : ''}`;
 }
 
 /** Messages from earlier chats as a short transcript (about 1,500 characters at most, newest kept). */
@@ -111,6 +118,8 @@ async function askModel(text, pending, { env, fetchImpl, hour, history, context,
         { role: 'user', content: String(text).slice(0, 500) },
       ],
       response_format: { type: 'json_object' },
+      // Optional: reasoning models spend most of their time "thinking"; a low effort is much faster for this simple task.
+      ...(env.LLM_REASONING_EFFORT ? { reasoning_effort: env.LLM_REASONING_EFFORT } : {}),
     }),
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
@@ -119,7 +128,12 @@ async function askModel(text, pending, { env, fetchImpl, hour, history, context,
   return JSON.parse(content);
 }
 
-function toItem(i) {
+// Did the sentence say how much? ("do roti", "ek katori", "500 g"). The model fills in qty 1 when nothing was said,
+// so the app cannot tell a stated amount from a default unless we look at the words ourselves.
+const AMOUNT = /\d|[०-९]|\b(?:ek|do|teen|char|chaar|paanch|panch|chhe|saat|aath|nau|das|aadha|aadhi|adha|half|one|two|three|four|five|six|seven|eight|nine|ten|dedh|dhai|katori|bowl|plate|glass|cup|piece|pieces|slice|spoon|tsp|tbsp|scoop|handful|bottle|litre|liter|gram|grams|ml)\b|एक|दो|तीन|चार|पाँच|पांच|आधा|आधी|डेढ़|ढाई|कटोरी|गिलास|प्लेट|चम्मच|पीस|ग्राम/i;
+export const mentionsAmount = (text) => AMOUNT.test(String(text ?? ''));
+
+function toItem(i, text) {
   const food = FOOD_BY_ID[i?.foodId];
   const qty = Number(i?.qty);
   if (!food || !(qty > 0 && qty <= 50) && !(UNITS.includes(i?.unit) && qty > 0 && qty <= 5000)) return null;
@@ -131,17 +145,17 @@ function toItem(i) {
   }
   if (!(grams > 0 && grams <= 5000)) return null;
   return {
-    raw: food.name, foodId: food.id, name: food.name, nameHi: food.nameHi, hadAmount: true,
+    raw: food.name, foodId: food.id, name: food.name, nameHi: food.nameHi, hadAmount: text === undefined ? true : mentionsAmount(text),
     qty, unit, grams, ...nutrientsFor(food, grams), confident: true,
     alternatives: [{ id: food.id, name: food.name }],
   };
 }
 
 /** Check the model's JSON and turn it into the same shape the rule parser returns, or null. */
-export function toParsed(out, { hour, pending } = {}) {
+export function toParsed(out, { hour, pending, text } = {}) {
   switch (out?.intent) {
     case 'log_food': {
-      const items = (Array.isArray(out.items) ? out.items : []).map(toItem).filter(Boolean);
+      const items = (Array.isArray(out.items) ? out.items : []).map((i) => toItem(i, text)).filter(Boolean);
       // The model sometimes lists a food as unmatched after it already mapped it ("moong dal" -> dal).
       const taken = new Set(items.map((i) => i.foodId));
       const alreadyCounted = (raw) =>
@@ -267,14 +281,14 @@ export function matchKnown(parsed, text, hour) {
 export async function llmParse(text, { hour, pending, history, context, notes, earlier, lang, env = process.env, fetchImpl = fetch } = {}) {
   if (!llmConfigured(env)) return null;
   const ask = (correction) => askModel(text, pending, { env, fetchImpl, hour, history, context, notes, earlier, correction, lang });
-  let parsed = matchKnown(fixVariants(toParsed(await ask(), { hour, pending }), text), text, hour);
+  let parsed = matchKnown(fixVariants(toParsed(await ask(), { hour, pending, text }), text), text, hour);
 
   // The model is not trusted with allergies: check what it recommended against the user's saved diet.
   // One clash means one re-ask; a second clash means a safe fallback instead of a risky suggestion.
   let bad = dietClashes(parsed, notes);
   if (bad.length) {
     const what = bad.map((b) => `${b.name} (contains ${b.contains.join(', ')})`).join('; ');
-    parsed = toParsed(await ask(`Your last answer recommended ${what}, which the user avoids. Answer again without recommending those, and list only safe foods in "suggest".`), { hour, pending });
+    parsed = toParsed(await ask(`Your last answer recommended ${what}, which the user avoids. Answer again without recommending those, and list only safe foods in "suggest".`), { hour, pending, text });
     bad = dietClashes(parsed, notes);
     if (bad.length) {
       const hindi = /[\u0900-\u097f]/.test(text);

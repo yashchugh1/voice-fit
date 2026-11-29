@@ -25,7 +25,9 @@ export interface Diary {
 
 export interface ParsedItem extends Partial<Nutrients> {
   raw: string; foodId: string | null; name?: string; nameHi?: string; qty?: number; unit?: string; grams?: number;
-  confident: boolean; alternatives: { id: string; name: string }[];
+  confident: boolean; alternatives: { id: string; name: string; kcal?: number }[];
+  /** False when the sentence did not say how much (the amount is a default). */
+  hadAmount?: boolean;
 }
 export type Parsed =
   | { intent: 'log_food'; meal: Meal; items: ParsedItem[] }
@@ -75,7 +77,7 @@ export const api = {
   parse: (
     text: string,
     pending: { meal: Meal; items: ParsedItem[] } | null = null,
-    extra: { history?: { who: 'you' | 'coach'; text: string }[]; date?: string; chatId?: number; lang?: 'en' | 'hi' } = {},
+    extra: { history?: { who: 'you' | 'coach'; text: string }[]; date?: string; chatId?: number; lang?: 'en' | 'hi'; rulesOnly?: boolean } = {},
   ) => post<Parsed>('/api/diary/parse', { text, hour: new Date().getHours(), pending, ...extra }),
   commit: (date: string, parsed: Parsed) => post<Diary>('/api/diary/commit', { date, parsed }),
   addWater: (date: string, ml: number) => post<Diary>('/api/diary/diary/water', { date, ml }),
