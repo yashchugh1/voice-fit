@@ -101,8 +101,14 @@ def test_tool_burn_flags_long_sessions():
 
 
 def test_tool_exercise_advice_after_meal():
-    r = tools.exercise_advice(ctx())
-    assert r["minutes_since_last_meal"] == 30 and "walk" in r["recommendation"]
+    r = tools.exercise_advice(ctx(), when="now")
+    assert r["minutes_since_last_meal"] == 30 and "walk" in r["recommendation_now"]
+
+
+def test_tool_exercise_advice_general_does_not_force_the_after_meal_rule():
+    r = tools.exercise_advice(ctx(), when="general")
+    assert "recommendation_now" not in r and "general_options" in r
+    assert "timing_note" in r  # only a side note for the model, used if they exercise right now
 
 
 def test_tool_suggest_meals_diet():

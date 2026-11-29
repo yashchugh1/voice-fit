@@ -35,6 +35,10 @@ class ChatRequest(BaseModel):
     now: str | None = None  # client's local time, ISO 8601
     history: list[Turn] = Field(default_factory=list)
     burned: float = Field(default=0, ge=0, le=5000)  # exercise kcal logged today (diary)
+    water_ml: float = Field(default=0, ge=0, le=20000)  # water logged today (diary)
+    water_goal_ml: float = Field(default=0, ge=0, le=10000)
+    days: list[dict[str, Any]] = Field(default_factory=list)  # recent days from the diary history
+    weights: list[dict[str, Any]] = Field(default_factory=list)  # weigh-ins [{date, kg}]
 
 
 class GuardRequest(BaseModel):
@@ -125,6 +129,10 @@ def chat(req: ChatRequest) -> dict:
         profile=req.profile,
         meals=req.meals[-30:],
         burned=req.burned,
+        water_ml=req.water_ml,
+        water_goal_ml=req.water_goal_ml,
+        days=req.days[-31:],
+        weights=req.weights[-60:],
         now=now,
         lang_hint=req.lang,
         history=[t.model_dump() for t in req.history[-6:]],

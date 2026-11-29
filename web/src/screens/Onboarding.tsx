@@ -4,6 +4,8 @@ import { fillDemoProfile } from '../shared/demo';
 import { suggestGoalWeight } from '../shared/healthyWeight';
 import { ACTIVITIES, GOALS } from '../shared/profile';
 import { Icon, micLabel, Orb } from '../ui/kit';
+import { go } from '../shell/App';
+import PlanReveal from './PlanReveal';
 
 const STEPS = ['age', 'height_cm', 'weight_kg', 'goal_type', 'goal_weight_kg', 'activity', 'confirm'];
 const STEP_LABEL: Record<string, string> = { age: 'Age', height_cm: 'Height', weight_kg: 'Weight', goal_type: 'Goal', goal_weight_kg: 'Goal weight', activity: 'Activity', confirm: 'Confirm', fix: 'Fix' };
@@ -25,15 +27,16 @@ export default function Onboarding() {
 
   useEffect(() => {
     dialog.current?.focus();
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') c.cancelOnboarding(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') (c.onboard.step === 'done' ? c.finishSetup() : c.cancelOnboarding()); };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const submit = (e: React.FormEvent) => { e.preventDefault(); c.send(typed); setTyped(''); };
-  // Testing shortcut: skip setup and use the demo profile, so Today and Analytics show the sample data.
-  const skip = () => { c.cancelOnboarding(); void fillDemoProfile(c.applyTargets); };
+  // "Later" just closes setup. The demo profile (sample data for Today and Analytics) is an explicit link.
+  const later = () => c.cancelOnboarding();
+  const demo = () => { c.cancelOnboarding(); void fillDemoProfile(c.applyTargets); };
   const a = c.onboard.answers;
   const suggestion = step === 'goal_weight_kg' && a.height_cm && a.weight_kg
     ? suggestGoalWeight({ age: Number(a.age ?? 30), height_cm: Number(a.height_cm), weight_kg: Number(a.weight_kg) })
@@ -46,7 +49,7 @@ export default function Onboarding() {
         <div className="onb" role="dialog" aria-modal="true" aria-labelledby="onb-lang" tabIndex={-1} ref={dialog}>
           <header className="onb-head">
             <span className="eyebrow" style={{ flex: 1 }}>Welcome to Bolo Fit</span>
-            <button className="btn btn-ghost sm" onClick={skip}>Skip</button>
+            <button className="btn btn-ghost sm" onClick={later}>Later</button>
           </header>
           <div className="onb-body">
             <h2 id="onb-lang" className="onb-q">Which language will you speak in?</h2>
@@ -60,6 +63,31 @@ export default function Onboarding() {
               <b>Hinglish</b><span>“2 roti aur dal khayi”</span>
             </button>
           </div>
+          <button className="link demo-link" onClick={demo}>Just exploring? Use a demo profile</button>
+        </div>
+      </div>
+    );
+  }
+
+  // Last screen: the plan, in plain words, and three ways to start.
+  if (step === 'done' && c.onboard.targets) {
+    const act = (a: 'log' | 'coach' | 'workout' | 'close') => {
+      c.finishSetup();
+      if (a === 'coach') go('coach');
+      else if (a === 'workout') go('workout');
+      else if (a === 'log') {
+        go('aaj');
+        if (c.caps?.recognition) c.toggleMic(); // "2 roti aur dal": the mic is already listening
+      }
+    };
+    return (
+      <div className="onb-wrap">
+        <div className="onb onb-reveal" role="dialog" aria-modal="true" aria-labelledby="reveal-title" tabIndex={-1} ref={dialog}>
+          <header className="onb-head">
+            <span className="eyebrow" style={{ flex: 1 }}>Setup complete</span>
+            <button className="icon-btn" onClick={() => act('close')} aria-label="Close">{Icon.close}</button>
+          </header>
+          <PlanReveal t={c.onboard.targets} weightKg={Number(c.onboard.answers.weight_kg)} onAction={act} />
         </div>
       </div>
     );
@@ -72,8 +100,7 @@ export default function Onboarding() {
           <ol className="steps" aria-label={`Question ${Math.min(idx + 1, 6)} of 6`}>
             {STEPS.map((s, i) => <li key={s} className={i < idx ? 'done' : i === idx ? 'now' : ''}><span>{STEP_LABEL[s]}</span></li>)}
           </ol>
-          <button className="btn btn-ghost sm" onClick={skip}>Skip</button>
-          <button className="icon-btn" onClick={c.cancelOnboarding} aria-label="Close setup">{Icon.close}</button>
+          <button className="btn btn-ghost sm" onClick={later}>Later</button>
         </header>
         <div className="onb-body">
           <p className="eyebrow">{STEP_LABEL[step] ?? 'Setup'}</p>

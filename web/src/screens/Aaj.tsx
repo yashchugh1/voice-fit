@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { api as diaryApi, MEALS, type Meal } from '../diary/api';
-import { qtyWord } from '../diary/replies';
+import { qtyWord, unitLabel } from '../diary/replies';
 import { iso, today, useConversation } from '../engine/conversation';
 import { go } from '../shell/App';
 import { isComplete, useProfile } from '../shared/profile';
@@ -51,7 +51,7 @@ export default function Aaj() {
         <section className="hero welcome">
           <div className="hero-copy">
             <p className="hero-kicker">Hi! I'm your Bolo Fit coach</p>
-            <h2 className="hero-title">Answer 4 quick questions and get your daily target.</h2>
+            <h2 className="hero-title">Answer a few quick questions, or say it all at once, and get your daily target.</h2>
             <p className="hero-text">Your age, height, weight and goal weight. Just say the answers and I'll work out your calories and protein.</p>
             <div className="hero-actions">
               <button className="btn btn-dark btn-lg" onClick={c.startOnboarding}><span className="btn-mic">🎤</span> Set up by voice</button>
@@ -161,7 +161,7 @@ export default function Aaj() {
                     <div className="line" key={e.id}>
                       <div>
                         <p className="line-name">{e.name}</p>
-                        <p className="line-sub">{qtyWord(e.qty)} {e.unit} · {Math.round(e.grams)} g · <b className="m-p">P</b> {round1(e.protein)} <b className="m-c">C</b> {round1(e.carbs)} <b className="m-f">F</b> {round1(e.fat)}</p>
+                        <p className="line-sub">{qtyWord(e.qty)} {unitLabel(e.qty, e.unit)} · {Math.round(e.grams)} g · <b className="m-p">P</b> {round1(e.protein)} <b className="m-c">C</b> {round1(e.carbs)} <b className="m-f">F</b> {round1(e.fat)}</p>
                       </div>
                       <div className="line-end">
                         <span className="num">{Math.round(e.kcal)}</span>

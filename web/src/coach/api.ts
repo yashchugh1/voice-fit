@@ -28,6 +28,8 @@ export interface OnboardReply {
   done: boolean;
   targets?: Targets;
   guardrail?: string;
+  /** Fixed lines the voice will say during setup, to load ahead of time. */
+  prefetch?: string[];
 }
 
 async function post<T>(path: string, body: unknown, timeoutMs = 25000): Promise<T> {
@@ -47,6 +49,8 @@ export const coachApi = {
   chat: (body: {
     message: string; lang: string; profile: Record<string, unknown>; meals: CoachMeal[];
     now: string; history: { role: 'user' | 'assistant'; text: string }[]; burned: number;
+    water_ml?: number; water_goal_ml?: number;
+    days?: Record<string, unknown>[]; weights?: { date: string; kg: number }[];
   }) => post<CoachReply>('chat', body),
   onboard: (step: string | null, answer: string, profile: Record<string, number | string>, lang: string) =>
     post<OnboardReply>('onboard', { step, answer, profile, lang }),

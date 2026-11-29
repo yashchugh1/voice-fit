@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { qtyWord } from '../diary/replies';
+import { qtyWord, unitLabel } from '../diary/replies';
 import { useConversation } from '../engine/conversation';
 import { round1 } from '../ui/kit';
 
@@ -30,7 +30,7 @@ export default function ConfirmSheet() {
             <li key={n}>
               <div>
                 <b>{i.name}</b>
-                <span>{qtyWord(i.qty ?? 1)} {i.unit} · {Math.round(i.grams ?? 0)} g · <b className="m-p">P</b> {round1(i.protein ?? 0)} <b className="m-c">C</b> {round1(i.carbs ?? 0)} <b className="m-f">F</b> {round1(i.fat ?? 0)}</span>
+                <span>{qtyWord(i.qty ?? 1)} {unitLabel(i.qty ?? 1, i.unit ?? '')} · {Math.round(i.grams ?? 0)} g · <b className="m-p">P</b> {round1(i.protein ?? 0)} <b className="m-c">C</b> {round1(i.carbs ?? 0)} <b className="m-f">F</b> {round1(i.fat ?? 0)}</span>
               </div>
               <span className="num">{Math.round(i.kcal ?? 0)} kcal</span>
             </li>

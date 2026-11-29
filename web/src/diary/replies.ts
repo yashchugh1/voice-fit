@@ -137,18 +137,31 @@ export const NO = /(?:^|\s)(?:nahi|nahin|nope|no|cancel|mat|galat|ruko|नही
 /** Punctuation out, so "हाँ।" or "yes," still count: speech-to-text adds a full stop right after a word. */
 export const plain = (t: string) => t.replace(/[.,!?।॥"'“”‘’:;]/g, ' ').replace(/\s+/g, ' ').trim();
 
-/** "ek gram dal nahi, ek katori dal" -> the part after the last "no": "ek katori dal". */
+// Words that can follow "no" / "cancel" without being a correction: "no, cancel it", "nahi rehne do", "mat karo yaar".
+const FILLER = /^(?:it|that|this|please|pls|plz|thanks|thank you|ok|okay|now|for now|the order|the entry|everything|all|yaar|bhai|ji|isko|ise|ye|yeh|woh|wo|abhi|rehne do|rehne de|rahne do|karo|kar do|kijiye|करो|कर दो|रहने दो|इसे|ये|यह|अभी|जी)(?:\s|$)/i;
+
+/** "ek gram dal nahi, ek katori dal" -> the part after the last "no": "ek katori dal". "no, cancel it" -> "". */
 export function correctionOf(text: string): string {
   const re = new RegExp(NO.source, 'gi');
   let last: RegExpExecArray | null = null;
   for (let m = re.exec(text); m; m = re.exec(text)) last = m;
-  return last ? text.slice(last.index + last[0].length).trim() : '';
+  let rest = last ? text.slice(last.index + last[0].length).trim() : '';
+  for (let m = FILLER.exec(rest); m && m[0].length; m = FILLER.exec(rest)) rest = rest.slice(m[0].length).trim();
+  return rest;
 }
 
 /** The AI's estimate for a food that is not in the list, read back before it is added (haan / nahi). */
-export function estimateOfferText(f: { name: string; unit: string; grams: number; kcal: number; protein: number; carbs: number; fat: number }, lang: Lang): string {
+export function estimateOfferText(f: { name: string; unit: string; grams: number; kcal: number; protein: number; carbs: number; fat: number }, lang: Lang, afterAsking: false | 'thanks' | 'typical' = false): string {
   const per = `1 ${f.unit} (${Math.round(f.grams)} g)`;
   const nums = `${Math.round(f.kcal)} kcal, ${Math.round(f.protein)} g protein, ${Math.round(f.carbs)} g carbs, ${Math.round(f.fat)} g fat`;
+  if (afterAsking === 'typical') return t3(lang,
+    `Okay, a typical ${f.name}, ${per}: about ${nums}. Save it to your foods and log it? Say yes or no.`,
+    `Theek hai, ek normal ${f.name}, ${per}: lagbhag ${nums}. Apne foods mein save karke log kar doon? Haan ya nahi boliye.`,
+    `ठीक है, एक आम ${f.name}, ${per}: लगभग ${nums}। आपके फूड्स में सेव करके लॉग कर दूँ? हाँ या नहीं बोलिए।`);
+  if (afterAsking) return t3(lang,
+    `Thanks! Your ${f.name}, ${per}: about ${nums}. Save it to your foods and log it? Say yes or no.`,
+    `Thanks! Aapka ${f.name}, ${per}: lagbhag ${nums}. Apne foods mein save karke log kar doon? Haan ya nahi boliye.`,
+    `धन्यवाद! आपका ${f.name}, ${per}: लगभग ${nums}। आपके फूड्स में सेव करके लॉग कर दूँ? हाँ या नहीं बोलिए।`);
   return t3(lang,
     `I don't have ${f.name} in my food list. My estimate for ${per}: ${nums}. Add it to your foods and log it? Say yes or no.`,
     `${f.name} mere food list mein nahi hai. Mera andaza, ${per}: ${nums}. Ise apne foods mein jodkar log kar doon? Haan ya nahi boliye.`,
@@ -167,3 +180,65 @@ export function bodyFatSavedText(bf: number, t: { ffmi: number; ffmi_normalized:
     : t3(lang, ' It will be used once your setup is complete.', ' Setup poora hone par ye use hoga.', ' सेटअप पूरा होने पर यह इस्तेमाल होगा।');
   return t3(lang, `Saved: body fat ${bf}%.${more}`, `Save kar liya: body fat ${bf}%.${more}`, `सेव कर लिया: बॉडी फैट ${bf}%।${more}`);
 }
+
+/** Says what an undo removed (an entry, water or an exercise), by comparing the diary before and after. */
+export function undoneText(before: Diary | null, after: Diary, lang: Lang): string {
+  if (!before) return PHRASE.undo[lang];
+  const ids = (d: Diary) => new Set(MEALS.flatMap((m) => d.meals[m].map((e) => e.id)));
+  const left = ids(after);
+  const food = MEALS.flatMap((m) => before.meals[m]).find((e) => !left.has(e.id));
+  if (food) {
+    const name = lang === 'hi' && food.nameHi ? food.nameHi : food.name;
+    return t3(lang, `Removed ${name} (${Math.round(food.kcal)} kcal).`, `${name} (${Math.round(food.kcal)} kcal) hata diya.`, `${name} (${Math.round(food.kcal)} kcal) हटा दिया।`);
+  }
+  const ex = before.exercise.find((e) => !after.exercise.some((x) => x.id === e.id));
+  if (ex) return t3(lang, `Removed the ${ex.name}.`, `${ex.name} hata diya.`, `${MOVE_HI[ex.name] ?? ex.name} हटा दिया।`);
+  const ml = before.water_ml - after.water_ml;
+  if (ml > 0) return t3(lang, `Removed ${ml} ml of water.`, `${ml} ml paani hata diya.`, `${ml} ml पानी हटा दिया।`);
+  if (before.water_ml === after.water_ml && left.size === ids(before).size) return t3(lang, 'There is nothing to undo today.', 'Aaj hatane ko kuch nahi hai.', 'आज हटाने को कुछ नहीं है।');
+  return PHRASE.undo[lang];
+}
+
+const PLURAL: Record<string, string> = { piece: 'pieces', plate: 'plates', glass: 'glasses', cup: 'cups', scoop: 'scoops', bottle: 'bottles', handful: 'handfuls', slice: 'slices', bowl: 'bowls' };
+/** "3 piece" -> "3 pieces" on screen; katori, g, ml and spoons stay as they are. */
+export const unitLabel = (qty: number, unit: string) => (qty > 1 ? PLURAL[unit] ?? unit : unit);
+
+// ---- Mixed dishes: an "Italian salad" can be 150 or 600 kcal depending on what is in it, so ask before estimating.
+const DISH_KINDS: [RegExp, string, [string, string, string]][] = [
+  [/salad|सलाद/i, 'salad', ['lettuce or veggies, cheese, olives, and which dressing', 'veggies, cheese, olives, aur kaunsi dressing', 'सब्ज़ियाँ, चीज़, ऑलिव, और कौनसी ड्रेसिंग']],
+  [/sandwich|sub|burger|सैंडविच|बर्गर/i, 'sandwich', ['the bread, the filling like paneer, egg or chicken, cheese, and mayo or butter', 'bread, filling jaise paneer, egg ya chicken, cheese, aur mayo ya butter', 'ब्रेड, भरावन जैसे पनीर, अंडा या चिकन, चीज़, और मेयो या बटर']],
+  [/wrap|roll|frankie|burrito|taco|रोल/i, 'wrap', ['the filling, cheese, and the sauces', 'filling, cheese, aur sauces', 'भरावन, चीज़, और सॉस']],
+  [/bowl|platter|बाउल/i, 'bowl', ['the base like rice or quinoa, the protein, and the sauces', 'base jaise rice ya quinoa, protein, aur sauces', 'बेस जैसे चावल या क्विनोआ, प्रोटीन, और सॉस']],
+  [/pasta|noodles|पास्ता/i, 'pasta', ['the sauce (red, white or pesto), cheese, and veggies or chicken', 'sauce (red, white ya pesto), cheese, aur veggies ya chicken', 'सॉस (रेड, व्हाइट या पेस्तो), चीज़, और सब्ज़ी या चिकन']],
+  [/smoothie|shake|शेक/i, 'smoothie', ['milk or water, the fruits, sugar or honey, and protein powder', 'doodh ya paani, fruits, cheeni ya shahad, aur protein powder', 'दूध या पानी, फल, चीनी या शहद, और प्रोटीन पाउडर']],
+  [/pizza|पिज़्ज़ा|पिज्जा/i, 'pizza', ['the size, the crust, and the toppings', 'size, crust, aur toppings', 'साइज़, क्रस्ट, और टॉपिंग']],
+];
+const DISH_WORD = /(?:^|\s)((?:[a-zA-Zऀ-ॿ]+\s+){0,2}?(?:salad|sandwich|sub|burger|wrap|roll|frankie|burrito|taco|bowl|platter|pasta|noodles|smoothie|shake|pizza|सलाद|सैंडविच|बर्गर|रोल|पास्ता|शेक|पिज़्ज़ा|पिज्जा))(?=\s|$)/i;
+/** Ingredients already said ("salad with feta and olives", "lettuce, tomato, cheese wala salad"): no need to ask. */
+const HAS_INGREDIENTS = /\b(with|having|wala|wali|jisme|jis mein|mein .+ (?:dala|daala|tha|thi))\b|के साथ|वाला|वाली|जिसमें|,.*,/i;
+const STOP_WORDS = /^(?:i|want|to|eat|have|had|ate|a|an|one|ek|1|2|bowl|plate|my|some|the|for|lunch|dinner|breakfast|mein|me|khana|khani|hai|kha|khaya|khayi)\s+/i;
+
+/** "Italian salad" in a food the app does not know, and no ingredients said yet -> the dish name to ask about. */
+export function mixedDish(raw: string, said: string): string | null {
+  if (!DISH_KINDS.some(([re]) => re.test(raw)) || HAS_INGREDIENTS.test(said)) return null;
+  const name = raw.trim();
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
+/** "I want to eat Italian salad" (no food logged, just a plan to eat) -> "Italian salad". */
+export function mixedDishIn(text: string): string | null {
+  const m = DISH_WORD.exec(plain(text));
+  if (!m || HAS_INGREDIENTS.test(text)) return null;
+  let name = m[1];
+  for (let s = name.replace(STOP_WORDS, ''); s !== name; s = name.replace(STOP_WORDS, '')) name = s;
+  return name.trim();
+}
+export function ingredientsQuestion(name: string, lang: Lang): string {
+  const kind = DISH_KINDS.find(([re]) => re.test(name)) ?? DISH_KINDS[0];
+  const [en, hl, hi] = kind[2];
+  return t3(lang,
+    `What's in your ${name}? For example ${en}. A ${kind[1]} can be anywhere from light to very heavy, so this helps me get the calories right.`,
+    `Aapke ${name} mein kya kya hai? Jaise ${hl}. Isse calories sahi niklengi.`,
+    `आपके ${name} में क्या क्या है? जैसे ${hi}। इससे कैलोरी सही निकलेंगी।`);
+}
+/** Answers that mean "just a normal one". */
+export const DONT_KNOW = /(?:^|\s)(?:pata nahi|nahi pata|don'?t know|dunno|not sure|normal|regular|typical|usual|simple|kuch bhi|any|पता नहीं|नॉर्मल|सामान्य)(?=\s|$)/i;

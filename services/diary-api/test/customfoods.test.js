@@ -58,3 +58,54 @@ test('llmEstimateFood returns checked numbers, and null for nonsense', async () 
   assert.ok(good.aliases.includes('besan chilla'));
   assert.equal(await llmEstimateFood('x food', { env, fetchImpl: reply({ name: 'X', unit: 'piece', grams: 50, kcal: 900, protein: 1, carbs: 1, fat: 1 }) }), null);
 });
+
+// Coach upgrade: everyday foods and the spellings people actually say.
+import { parseUtterance as parseForSpellings } from '../src/parser.js';
+
+test('moong dal chilla in the spellings speech-to-text produces', () => {
+  for (const text of ['2 moong dal chilla', 'moong daal chila', 'moong dal cheela', 'मूंग दाल चीला']) {
+    const r = parseForSpellings(text, { hour: 9 });
+    assert.equal(r.intent, 'log_food', text);
+    assert.equal(r.items[0].foodId, 'moong-dal-chilla', text);
+  }
+});
+
+test('new everyday foods are understood', () => {
+  for (const [text, id] of [['ek uttapam', 'uttapam'], ['2 piece dhokla', 'dhokla'], ['tandoori chicken', 'tandoori-chicken'], ['ek katori kadhi', 'kadhi'], ['ek glass shikanji', 'nimbu-pani']]) {
+    assert.equal(parseForSpellings(text, { hour: 13 }).items[0]?.foodId, id, text);
+  }
+});
+
+import { fixVariants } from '../src/llm.js';
+test('a different variant of a table food is not logged as that food', () => {
+  const momo = { intent: 'log_food', meal: 'lunch', items: [{ raw: 'Veg Momos', foodId: 'momos', confident: true }] };
+  const r = fixVariants(momo, 'maine 1 plate chicken momos khaye');
+  assert.equal(r.items[0].foodId, null);
+  assert.equal(r.items[0].raw, 'chicken momos');
+  const idli = { intent: 'log_food', meal: 'breakfast', items: [{ raw: 'Idli', foodId: 'idli', confident: true }] };
+  assert.equal(fixVariants(idli, 'add 2 ragi idli').items[0].raw, 'ragi idli');
+  // the same variant, or no modifier, is left alone
+  const curry = { intent: 'log_food', meal: 'dinner', items: [{ raw: 'Chicken Curry', foodId: 'chicken-curry', confident: true }] };
+  assert.equal(fixVariants(curry, 'chicken curry khaya').items[0].foodId, 'chicken-curry');
+  assert.equal(fixVariants(momo, '6 momos khaye').items[0].foodId, 'momos');
+  // an Italian or Mexican salad is not the plain cucumber-tomato salad (50 kcal)
+  const salad = { intent: 'log_food', meal: 'dinner', items: [{ raw: 'Salad', foodId: 'salad', confident: true }] };
+  assert.equal(fixVariants(salad, 'add 1 bowl italian salad to dinner').items[0].raw, 'italian salad');
+  assert.equal(fixVariants(salad, 'ek plate salad khaya').items[0].foodId, 'salad');
+});
+
+import { matchKnown } from '../src/llm.js';
+import { addCustomFood, removeCustomFood } from '../src/foods.js';
+test('an unmatched item named exactly like a saved food is matched to it', () => {
+  const food = addCustomFood({ name: 'Mexican Salad', unit: 'katori', grams: 180, kcal: 180, protein: 5, carbs: 18, fat: 10, aliases: ['mexican salad'] });
+  try {
+    const parsed = { intent: 'log_food', meal: 'lunch', items: [{ raw: 'mexican salad', foodId: null, confident: false, alternatives: [], hadAmount: true }] };
+    const r = matchKnown(parsed, 'lunch mein mexican salad khaya', 13);
+    assert.equal(r.items[0].foodId, food.id);
+    // a different dish is not forced onto the plain salad
+    const other = { ...parsed, items: [{ raw: 'italian salad', foodId: null, confident: false, alternatives: [], hadAmount: true }] };
+    assert.equal(matchKnown(other, 'italian salad khaya', 13).items[0].foodId, null);
+  } finally {
+    removeCustomFood(food.id);
+  }
+});

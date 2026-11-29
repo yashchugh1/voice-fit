@@ -17,13 +17,17 @@ from .lang import detect_lang, pick
 
 def reply(message: str, profile: dict | None = None, meals: list[dict] | None = None,
           now: datetime | None = None, lang_hint: str = "hi", history: list[dict] | None = None,
-          use_ai: bool = True, burned: float = 0) -> dict:
+          use_ai: bool = True, burned: float = 0, water_ml: float = 0, water_goal_ml: float = 0,
+          days: list[dict] | None = None, weights: list[dict] | None = None) -> dict:
     message = g.trim_input(message)
     lang = detect_lang(message, default=lang_hint if lang_hint in ("hi", "en") else "hi")
     profile = targets.apply(profile or {})
     meals = meals or []
     now = now or datetime.now()
-    ctx = intents.Context(profile=profile, meals=meals, now=now, lang=lang, burned=float(burned or 0))
+    ctx = intents.Context(profile=profile, meals=meals, now=now, lang=lang, burned=float(burned or 0),
+                          water_ml=float(water_ml or 0), water_goal_ml=float(water_goal_ml or 0),
+                          days=[d for d in (days or []) if isinstance(d, dict)],
+                          weights=[w for w in (weights or []) if isinstance(w, dict)])
 
     def out(intent: str, text: str, speak: str | None = None, guarded: str | None = None,
             source: str = "rules", data: dict | None = None):
@@ -55,6 +59,12 @@ def reply(message: str, profile: dict | None = None, meals: list[dict] | None = 
         result = llm.ask(message, ctx, history)
         if result:
             answer = result["text"]
+            if answer == llm.SELF_HARM_SENTINEL:
+                r = g.check_input("i want to die", lang)  # the helpline reply
+                return out("self_harm", r.text, r.speak, guarded="self_harm")
+            if answer == llm.ADULT_SENTINEL:
+                r = g.check_input("sex", lang)
+                return out("adult", r.text, r.speak, guarded="adult")
             if answer.strip().upper().startswith(llm.OFF_TOPIC_SENTINEL):
                 ref = g.refusal(lang)
                 return out("off_topic", ref.text, ref.speak, guarded="off_topic")
@@ -68,6 +78,12 @@ def reply(message: str, profile: dict | None = None, meals: list[dict] | None = 
     r = intents.answer(message, ctx)
     if r:
         return out(r.intent, r.text, r.speak, data=r.data)
+
+    # The AI is configured but was busy or unreachable: say so, instead of "I couldn't understand".
+    if use_ai and llm.available() and llm.last_error in ("rate_limited", "timeout"):
+        t = pick(lang, "Abhi thoda zyada load hai, ek second baad phir se poochiye.",
+                 "I'm a bit busy right now. Please ask me again in a moment.")
+        return out("busy", t)
 
     if not g.is_domain(message):
         ref = g.refusal(lang)

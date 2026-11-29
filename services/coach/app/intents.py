@@ -21,6 +21,10 @@ class Context:
     now: datetime
     lang: str
     burned: float = 0.0  # exercise calories logged today (from the diary); they add back to the day
+    water_ml: float = 0.0  # water logged today
+    water_goal_ml: float = 0.0  # the diary's water goal (0 = unknown)
+    days: list = field(default_factory=list)  # recent days from the diary: kcal, protein, water, burned, workouts, goals
+    weights: list = field(default_factory=list)  # weigh-ins [{date, kg}]
 
     @property
     def remaining_kcal(self) -> int:

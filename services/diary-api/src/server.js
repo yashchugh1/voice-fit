@@ -91,7 +91,8 @@ app.post('/api/foods/estimate', h(async (req) => {
   if (!llmConfigured()) throw Object.assign(new Error('no AI key set: add the food by hand'), { status: 503 });
   const name = String(req.body?.name ?? '').trim();
   if (name.length < 2) throw new Error('say which food');
-  const est = await llmEstimateFood(name).catch(() => null);
+  const said = String(req.body?.said ?? '').trim();
+  const est = await llmEstimateFood(name, { said }).catch(() => null);
   if (!est) throw Object.assign(new Error('could not estimate that food: add it by hand'), { status: 502 });
   return est;
 }));

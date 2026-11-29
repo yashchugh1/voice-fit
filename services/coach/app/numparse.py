@@ -87,7 +87,9 @@ def parse_weight(text: str) -> float | None:
     nums = _numbers(t)
     if not nums:
         return None
-    n = nums[0]
+    # "I was 90, now 82 kilos": the number that has the unit next to it wins, else the first one.
+    tagged = re.findall(r"(\d+(?:\.\d+)?)\s*(?:kg|kgs|kilo|kilos|kilogram|kilograms|किलो|pound|pounds|lb|lbs)\b", t)
+    n = float(tagged[-1]) if tagged else nums[0]
     if re.search(r"\b(pound|pounds|lb|lbs)\b", t):
         n = n * 0.4536
     return round(n, 1) if 25 <= n <= 250 else None

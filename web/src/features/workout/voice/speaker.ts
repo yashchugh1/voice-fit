@@ -1,3 +1,4 @@
+import { getVolume } from '../../../shared/volume';
 import type { Line } from '../coach/lines';
 import { recordCoachSpeech } from './echo';
 import { FailureCounter } from './failures';
@@ -154,7 +155,9 @@ export function say(
   }
   u.rate = opts.rate ?? SOFT.rate;
   u.pitch = SOFT.pitch;
-  u.volume = opts.loud ? 1 : SOFT.volume; // corrections go out at full volume
+  // The app's volume setting; corrections go out a little louder than counts and praise.
+  const v = getVolume();
+  u.volume = v === 0 ? 0 : opts.loud ? Math.min(1, v + 0.2) : v * SOFT.volume;
   u.onend = u.onerror = () => {
     if (current !== u) return;
     current = null;
@@ -210,6 +213,7 @@ async function playSarvam(text: string, gen: number): Promise<boolean> {
     if (gen !== speechGen) return true; // stopped while downloading: stay quiet
     const url = URL.createObjectURL(blob);
     const a = new Audio(url);
+    a.volume = getVolume();
     audio = a;
     recordCoachSpeech(text);
     await new Promise<void>((resolve) => {

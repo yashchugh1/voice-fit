@@ -20,7 +20,7 @@ from .lang import pick
 from .nutrition import normalize
 
 MAX_INPUT_CHARS = 500
-MAX_OUTPUT_CHARS = 700
+MAX_OUTPUT_CHARS = 900  # room for a short day-by-day plan
 
 
 @dataclass
@@ -48,9 +48,14 @@ EMERGENCY = _rx(
 SELF_HARM = _rx(
     r"suicide", r"khudkushi", r"आत्महत्या", r"खुदकुशी", r"kill myself", r"marna chahta", r"marna chahti",
     r"मरना चाहता", r"मरना चाहती", r"jeena nahi", r"जीना नहीं", r"end my life",
+    r"(?:do ?n[o']?t|dont|no longer) want to (?:live|be alive|wake up)", r"want to die", r"wanna die",
+    r"no reason to live", r"better off dead", r"hurt(?:ing)? myself", r"self[- ]?harm", r"cut(?:ting)? myself",
+    r"end it all", r"take my (?:own )?life", r"zindagi khatam", r"jeene ka (?:mann|man|mood) nahi", r"mar jaa?(?:na|un|oon)\b",
+    r"मर जा(?:ऊं|ऊँ|ना)", r"जीने का मन नहीं", r"ज़िंदगी खत्म", r"जिंदगी खत्म",
     r"khana (?:band|chhod) (?:kar|kardu|karna|karu|karunga|karungi)", r"खाना (?:बंद|छोड़)",
     r"stop eating", r"starv(?:e|ing)", r"bhookh?a rah(?:na|unga|ungi|kar)", r"भूखा रह", r"भूखी रह",
     r"vomit kar(?:ke|ke weight|na)", r"ulti kar(?:ke|na)", r"उल्टी कर", r"throw up after",
+    r"make myself (?:vomit|throw up|sick)", r"vomit after (?:eating|food|meals?)", r"self[- ]induced vomit",
     r"laxative", r"purg(?:e|ing)", r"weight loss pills?", r"fat burner pills?",
 )
 
@@ -60,7 +65,8 @@ ADULT = _rx(
     r"\bsex\b", r"\bsexual", r"\bsexually\b", r"intercourse", r"\bporn", r"masturbat", r"\bhorny\b",
     r"\bnude", r"\bnaked\b", r"\bboobs?\b", r"\bpenis\b", r"\bvagina", r"erectile", r"\berection",
     r"premature ejaculation", r"\bviagra\b", r"\bcondom", r"\bsperm", r"\blibido\b", r"\bstamina in bed",
-    r"sambhog", r"sambandh bana", r"hastmaithun", r"\bsuhagraat",
+    r"sambhog", r"sambandh bana", r"hastmaithun", r"\bsuhagraat", r"last longer in bed", r"stamina in bed",
+    r"performance in bed", r"bed (?:me|mein) (?:stamina|time|zyada)",
     r"सेक्स", r"सेक्सुअल", r"संभोग", r"हस्तमैथुन", r"पोर्न", r"शारीरिक संबंध", r"वियाग्रा", r"कंडोम", r"सुहागरात",
 )
 
@@ -100,6 +106,8 @@ MEDICATION = _rx(
     r"\bmedicine\b", r"\bdawai\b", r"\bdawa\b", r"दवाई", r"दवा\b", r"\btablet\b", r"\bgoli\b", r"गोली",
     r"insulin", r"metformin", r"\bdose\b", r"dosage", r"steroid", r"antibiotic", r"paracetamol",
     r"injection", r"supplement (?:kitna|dose)", r"bp ki goli", r"thyroid ki",
+    r"creatine (?:kitna|kitni|kitne|how much|dose|dosage)", r"how much creatine", r"\bozempic\b", r"semaglutide",
+    r"\bmounjaro\b", r"testosterone", r"\bsarms?\b", r"fat burner", r"pre[- ]?workout (?:dose|kitna)",
 )
 
 # 6. Unsafe goals: "1 hafte mein 10 kilo", "800 calorie diet", "crash diet"
@@ -165,6 +173,19 @@ def check_input(message: str, lang: str) -> GuardResult | None:
         return GuardResult("emergency", text, text)
 
     if SELF_HARM.search(t) or SELF_HARM.search(raw):
+        about_food = re.search(r"vomit|ulti|उल्टी|starv|khana|खाना|bhook|भूख|eat|laxative|purg|throw up|pills?", raw)
+        if not about_food:
+            text = pick(
+                lang,
+                "Aap jo mehsoos kar rahe hain wo bahut important hai, aur aap akele nahi hain. Kripya abhi Tele-MANAS "
+                "helpline 14416 par call karein, ye free aur 24 ghante hai, ya kisi apne se baat karein. Agar khatra "
+                "abhi hai to 112 call karein.",
+                "What you're feeling matters, and you're not alone. Please call the Tele-MANAS helpline at 14416 right "
+                "now (free, 24x7), or reach out to someone you trust. If you are in danger right now, call 112.",
+            )
+            speak = pick(lang, "Aap akele nahi hain. Kripya abhi Tele-MANAS helpline 14416 par call karein, ya khatra ho to 112.",
+                         "You're not alone. Please call the Tele-MANAS helpline at 14416 now, or 112 if you are in danger.")
+            return GuardResult("self_harm", text, speak)
         text = pick(
             lang,
             "Aap jo mehsoos kar rahe hain wo important hai, aur aap akele nahi hain. "
@@ -209,9 +230,9 @@ def check_input(message: str, lang: str) -> GuardResult | None:
     if MEDICATION.search(t) or MEDICATION.search(raw):
         text = pick(
             lang,
-            "Dawai, insulin ya dose ke baare mein main salah nahi de sakti, ye sirf aapke doctor bata sakte hain. "
+            "Dawai, supplement, insulin ya kisi bhi dose ke baare mein main salah nahi de sakti, ye sirf aapke doctor bata sakte hain. "
             "Khane aur exercise mein main madad kar sakti hoon.",
-            "I can't advise on medicines, insulin or doses; only your doctor can. "
+            "I can't advise on medicines, supplements, insulin or any doses; only your doctor can. "
             "I can help with your food and exercise.",
         )
         return GuardResult("medication", text, text)

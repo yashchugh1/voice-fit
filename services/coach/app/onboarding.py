@@ -7,6 +7,8 @@ returns the next question. Steps: age -> height_cm -> weight_kg -> goal_type
 """
 from __future__ import annotations
 
+import re
+
 from . import guardrails as g
 from . import llm, numparse, targets
 from .lang import pick
@@ -71,6 +73,26 @@ SPOKEN = {
 }
 
 
+# What the voice says for each question. Short, and always the same text, so the app can load the audio
+# ahead of time and the user never waits for it. The full question (with examples) is on screen.
+SHORT = {
+    "age": ("Aapki umar kitni hai?", "How old are you?"),
+    "height_cm": ("Aapki height?", "And your height?"),
+    "weight_kg": ("Abhi weight kitne kilo hai?", "And your weight in kilos?"),
+    "goal_type": ("Goal kya hai? Weight loss, muscle gain, recomposition, ya maintain?",
+                  "Your goal? Weight loss, muscle gain, recomposition, or maintain?"),
+    "goal_weight_kg": ("Kitne kilo tak pahunchna hai?", "What weight do you want to reach?"),
+    "activity": ("Aap kitne active hain? Sedentary, light, active, ya very active?",
+                 "How active are you? Sedentary, light, active, or very active?"),
+}
+INTRO_SPOKEN = ("Namaste! Bas kuch chhote sawaal. ", "Hi! Just a few quick questions. ")
+
+
+def prefetch_lines(lang: str) -> list[str]:
+    """Every fixed line the voice may say during setup, so the app can fetch the audio up front."""
+    return [pick(lang, *INTRO_SPOKEN) + pick(lang, *SHORT["age"])] + [pick(lang, *SHORT[f]) for f in FIELDS[1:]]
+
+
 def _ack(field: str, value, lang: str) -> str:
     v = value if isinstance(value, str) else int(value) if float(value).is_integer() else value
     if field == "age":
@@ -87,18 +109,39 @@ def _ack(field: str, value, lang: str) -> str:
     return pick(lang, f"Theek hai, target {v} kilo.", f"Got it, target {v} kilos.")
 
 
+def _short_acks(found: dict, lang: str) -> str:
+    """One line for several answers at once: "Got it: 28 years, 5 foot 9, 82 kg." """
+    parts = []
+    for f in FIELDS:
+        if f not in found:
+            continue
+        v = found[f]
+        if f == "age":
+            parts.append(pick(lang, f"{v} saal", f"{v} years"))
+        elif f == "height_cm":
+            parts.append(numparse.feet_inches(v))
+        elif f == "weight_kg":
+            parts.append(pick(lang, f"{_fmt(v)} kilo", f"{_fmt(v)} kg"))
+        elif f == "goal_type":
+            parts.append(GOAL_LABEL[v][0 if lang == "hi" else 1])
+        elif f == "goal_weight_kg":
+            parts.append(pick(lang, f"target {_fmt(v)} kilo", f"target {_fmt(v)} kg"))
+        elif f == "activity":
+            parts.append(ACTIVITY_LABEL[v].lower())
+    return pick(lang, "Theek hai: ", "Got it: ") + ", ".join(parts) + "."
+
+
 def _summary(p: dict, lang: str) -> str:
     h = p["height_cm"]
     target = ""
     if p["goal_type"] in ("lose", "gain"):
-        target = pick(lang, f", target {_fmt(p['goal_weight_kg'])} kilo", f", target {_fmt(p['goal_weight_kg'])} kilos")
+        target = pick(lang, f" {_fmt(p['goal_weight_kg'])} kilo tak", f" to {_fmt(p['goal_weight_kg'])} kg")
     return pick(
         lang,
-        f"Ek baar check kar lijiye: umar {p['age']} saal, height {numparse.feet_inches(h)}, "
-        f"weight {_fmt(p['weight_kg'])} kilo, goal {GOAL_LABEL[p['goal_type']][0]}{target}, "
-        f"activity {ACTIVITY_LABEL[p['activity']]}. Sahi hai?",
-        f"Let me check: age {p['age']}, height {numparse.feet_inches(h)}, weight {_fmt(p['weight_kg'])} kilos, "
-        f"goal {GOAL_LABEL[p['goal_type']][1]}{target}, activity {ACTIVITY_LABEL[p['activity']]}. Is that right?",
+        f"Umar {p['age']}, height {numparse.feet_inches(h)}, weight {_fmt(p['weight_kg'])} kilo, "
+        f"{GOAL_LABEL[p['goal_type']][0]}{target}, {ACTIVITY_LABEL[p['activity']]}. Sahi hai?",
+        f"Age {p['age']}, {numparse.feet_inches(h)}, {_fmt(p['weight_kg'])} kg, "
+        f"{GOAL_LABEL[p['goal_type']][1]}{target}, {ACTIVITY_LABEL[p['activity']].lower()}. Is that right?",
     )
 
 
@@ -126,30 +169,18 @@ def _next_missing(p: dict) -> str | None:
 
 
 def _result_text(t: dict, p: dict, lang: str) -> str:
+    """Plain words, no jargon: the plan screen shows maintenance, deficit and body-fat details."""
     kcal, prot = t["target_kcal"], t["target_protein"]
-    adj, wk = t["adjustment_kcal"], t["weekly_change_kg"]
-    maint = pick(lang, f"Aapka maintenance {t['tdee']} calorie hai.", f"Your maintenance is {t['tdee']} calories.")
-    if t["mode"] == "lose":
-        goal = pick(lang, f"Roz {abs(adj)} calorie ka deficit, yaani lagbhag {abs(wk):.2f} kilo har hafte, "
-                    f"aur body fat lagbhag {abs(t['bf_change_per_week']):.2f} percent point har hafte kam. "
-                    f"{_fmt(p['weight_kg'])} se {_fmt(t['goal_weight_kg'])} kilo tak lagbhag {t['weeks_to_goal']} hafte.",
-                    f"A {abs(adj)} calorie daily deficit, about {abs(wk):.2f} kg a week, with body fat dropping about "
-                    f"{abs(t['bf_change_per_week']):.2f} percentage points a week. {_fmt(p['weight_kg'])} to {_fmt(t['goal_weight_kg'])} kilos "
-                    f"in about {t['weeks_to_goal']} weeks.")
-    elif t["mode"] == "gain":
-        weeks = f" {_fmt(t['goal_weight_kg'])} kilo tak lagbhag {t['weeks_to_goal']} hafte." if t["weeks_to_goal"] else ""
-        weeks_en = f" About {t['weeks_to_goal']} weeks to {_fmt(t['goal_weight_kg'])} kilos." if t["weeks_to_goal"] else ""
-        goal = pick(lang, f"Roz {adj} calorie ka surplus, yaani lagbhag {wk:.2f} kilo har hafte.{weeks}",
-                    f"A {adj} calorie daily surplus, about {wk:.2f} kg a week.{weeks_en}")
+    text = pick(lang, f"Ho gaya! Aapka roz ka target {kcal} calorie aur {prot} gram protein hai.",
+                f"All set! Your daily target is {kcal} calories and {prot} grams of protein.")
+    if t["mode"] in ("lose", "gain") and t.get("weeks_to_goal"):
+        text += pick(lang, f" {_fmt(p['weight_kg'])} se {_fmt(t['goal_weight_kg'])} kilo tak lagbhag {t['weeks_to_goal']} hafte.",
+                     f" {_fmt(p['weight_kg'])} to {_fmt(t['goal_weight_kg'])} kg in about {t['weeks_to_goal']} weeks.")
     elif t["mode"] == "recomp":
-        goal = pick(lang, f"Roz sirf {abs(adj)} calorie ka halka deficit aur zyada protein, taaki fat kam ho aur muscle bane. "
-                    f"Body fat lagbhag {abs(t['bf_change_per_week']):.2f} percent point har hafte kam hoga.",
-                    f"A small {abs(adj)} calorie deficit with high protein, so you lose fat while building muscle. "
-                    f"Body fat should drop about {abs(t['bf_change_per_week']):.2f} percentage points a week.")
+        text += pick(lang, " Halka deficit aur zyada protein, taaki fat kam ho aur muscle bane.",
+                     " A small deficit with high protein, to lose fat and build muscle together.")
     else:
-        goal = pick(lang, "Aapka goal abhi ka weight maintain karna hai.", "Your goal is to maintain your current weight.")
-    text = pick(lang, f"Ho gaya! Aapka roz ka target {kcal} calorie aur {prot} gram protein hai. {maint} {goal}",
-                f"All set! Your daily target is {kcal} calories and {prot} grams of protein. {maint} {goal}")
+        text += pick(lang, " Aapka weight aise hi bana rahega.", " That keeps your weight steady.")
     notes = t.get("notes") or []
     if "goal_below_healthy_bmi" in notes:
         text += pick(lang, f" Aapka target healthy weight se kam tha, isliye maine {_fmt(t['goal_weight_kg'])} kilo rakha hai.",
@@ -157,9 +188,74 @@ def _result_text(t: dict, p: dict, lang: str) -> str:
     if "no_deficit_safety" in notes:
         text += pick(lang, " Safety ke liye abhi weight kam karne wala deficit nahi rakha, doctor se salah lein.",
                      " For safety I haven't set a weight-loss deficit; please check with a doctor.")
-    text += pick(lang, " Ab aap mujhse khane aur exercise ke baare mein kuch bhi pooch sakte hain.",
-                 " Now ask me anything about your food and exercise.")
     return text
+
+
+def _spoken_result(t: dict, p: dict, lang: str) -> str:
+    kcal, prot = t["target_kcal"], t["target_protein"]
+    return pick(lang, f"Ho gaya! Roz {kcal} calorie aur {prot} gram protein. Chaliye shuru karte hain.",
+                f"All set! {kcal} calories and {prot} grams of protein a day. Let's get started.")
+
+
+# ---- several answers in one sentence: "I'm 28, 5 foot 9, 82 kilos, want to lose weight"
+_AGE_RE = re.compile(r"\b(\d{1,2})\s*(?:years?|yrs?|y/?o|saal|sal|varsh)\b|\bage\s*(?:is\s*)?(\d{1,2})\b|\bi'?\s?(?:m|am)\s+(\d{1,2})\b(?!\s*(?:kg|kilo|cm|foot|feet|ft|'))", re.I)
+_HEIGHT_RE = re.compile(r"\d(?:\.\d)?\s*(?:foot|feet|ft|')\s*\d{0,2}\s*(?:inch(?:es)?|in|\")?|\b\d{3}\s*(?:cm|centimet(?:er|re)s?)\b", re.I)
+_KG_RE = re.compile(r"(\d{2,3}(?:\.\d)?)\s*(?:kg|kgs|kilo|kilos|kilogram|किलो)", re.I)
+_TARGET_WORDS = re.compile(r"target|goal|reach|tak|chahta|chahti|want to be|get to|down to|lose to", re.I)
+
+
+def _rules_many(answer: str) -> dict:
+    out: dict = {}
+    t = numparse.words_to_digits(answer)
+    m = _AGE_RE.search(t)
+    if m:
+        age = numparse.parse_age(next(g for g in m.groups() if g))
+        if age:
+            out["age"] = age
+    m = _HEIGHT_RE.search(t)
+    if m:
+        h = numparse.parse_height(m.group(0))
+        if h:
+            out["height_cm"] = h
+    kgs = list(_KG_RE.finditer(t))
+    for i, k in enumerate(kgs):
+        v = numparse.parse_weight(k.group(0))
+        if not v:
+            continue
+        before = t[max(0, k.start() - 25):k.start()]
+        key = "goal_weight_kg" if (i > 0 or _TARGET_WORDS.search(before)) and "weight_kg" in out or _TARGET_WORDS.search(before) else "weight_kg"
+        out.setdefault(key, v)
+    words_only = re.sub(r"\d+", " ", t)  # option numbers (1-4) only count when said alone
+    goal = numparse.parse_goal_type(words_only)
+    if goal:
+        out["goal_type"] = goal
+    act = numparse.parse_activity(words_only)
+    if act:
+        out["activity"] = act
+    return out
+
+
+def _extract_many(answer: str) -> dict:
+    """Every answer in one sentence. Rules first; the AI reads longer sentences. Values are checked."""
+    found = _rules_many(answer)
+    numbers = len(re.findall(r"\d+", numparse.words_to_digits(answer)))
+    if llm.available() and (numbers >= 2 or len(answer.split()) >= 7):
+        ai = llm.extract_profile(answer)
+        checks = {
+            "age": lambda v: numparse.parse_age(str(v)),
+            "height_cm": lambda v: v if isinstance(v, (int, float)) and 100 <= v <= 230 else None,
+            "weight_kg": lambda v: numparse.parse_weight(f"{v} kg"),
+            "goal_weight_kg": lambda v: numparse.parse_weight(f"{v} kg"),
+            "goal_type": lambda v: v if v in GOAL_LABEL else None,
+            "activity": lambda v: v if v in ACTIVITY_LABEL else None,
+        }
+        for f, check in checks.items():
+            v = ai.get(f)
+            if v not in (None, ""):
+                ok = check(v)
+                if ok is not None:
+                    found[f] = round(ok) if f == "height_cm" else ok
+    return found
 
 
 def _parse(field: str, answer: str):
@@ -179,8 +275,9 @@ def step(step_name: str | None, answer: str, profile: dict | None, lang_hint: st
     lang = lang_hint if lang_hint in ("hi", "en") else "hi"
 
     def ask(next_step: str, text: str, speak: str | None = None, done: bool = False, extra: dict | None = None):
-        if speak is None and next_step in SPOKEN:  # the long question is on screen, the voice reads the short one
-            speak = text.replace(pick(lang, *QUESTIONS[next_step]), pick(lang, *SPOKEN[next_step]))
+        # The voice reads only the short question; the acknowledgement and examples are on screen.
+        if speak is None and next_step in SHORT:
+            speak = pick(lang, *SHORT[next_step])
         return {"step": next_step, "text": text, "speak": speak or text, "profile": p, "done": done,
                 "lang": lang, **(extra or {})}
 
@@ -190,8 +287,10 @@ def step(step_name: str | None, answer: str, profile: dict | None, lang_hint: st
         intro = pick(lang, "Namaste! Aapka target set karne ke liye kuch chhote sawaal poochungi. ",
                      "Hi! I'll ask a few quick questions to set your target. ")
         if not nxt:
-            return ask("confirm", _summary(p, lang))
-        return ask(nxt, intro + pick(lang, *QUESTIONS[nxt]))
+            return ask("confirm", _summary(p, lang), extra={"prefetch": prefetch_lines(lang)})
+        return ask(nxt, intro + pick(lang, *QUESTIONS[nxt]),
+                   speak=pick(lang, *INTRO_SPOKEN) + pick(lang, *SHORT[nxt]) if nxt == "age" else None,
+                   extra={"prefetch": prefetch_lines(lang)})
 
     # Safety rules still apply to every answer.
     blocked = g.check_input(answer, lang) if answer else None
@@ -203,15 +302,29 @@ def step(step_name: str | None, answer: str, profile: dict | None, lang_hint: st
         if blocked:  # off-topic etc.: say so, then repeat the question
             q = pick(lang, *QUESTIONS[current])
             return ask(current, blocked.speak + " " + q, extra={"guardrail": blocked.category})
-        value = _parse(current, answer)
+        many = _extract_many(answer)
+        # A weight said while we ask for the target weight is the target, not the current weight.
+        if current == "goal_weight_kg" and "weight_kg" in many and "goal_weight_kg" not in many and p.get("weight_kg"):
+            many["goal_weight_kg"] = many.pop("weight_kg")
+        single = _parse(current, answer) if len(many) < 2 else None
+        # One value answers the question asked; several values (or only an answer to another question) fill them all.
+        if len(many) >= 2 or (single is None and many):
+            for f in FIELDS:
+                if f in many:
+                    _set(p, f, many[f])
+            nxt = _next_missing(p)
+            if nxt:
+                return ask(nxt, f"{_short_acks(many, lang)} {pick(lang, *QUESTIONS[nxt])}")
+            return ask("confirm", _summary(p, lang), speak=_summary(p, lang))  # the summary already lists everything
+        value = single
         if value is None:
-            return ask(current, pick(lang, *RETRY[current]))
+            return ask(current, pick(lang, *RETRY[current]), speak=pick(lang, *RETRY[current]))
         _set(p, current, value)
         nxt = _next_missing(p)
         ack = _ack(current, value, lang)
         if nxt:
             return ask(nxt, f"{ack} {pick(lang, *QUESTIONS[nxt])}")
-        return ask("confirm", f"{ack} {_summary(p, lang)}")
+        return ask("confirm", f"{ack} {_summary(p, lang)}", speak=_summary(p, lang))
 
     if step_name in ("confirm", "fix"):
         field = numparse.mentioned_field(answer)
@@ -236,7 +349,7 @@ def step(step_name: str | None, answer: str, profile: dict | None, lang_hint: st
                 p.pop(nxt, None)
                 return ask(nxt, pick(lang, *RETRY.get(nxt, QUESTIONS["age"])))
             text = _result_text(t, p, lang)
-            return ask("done", text, done=True, extra={"targets": t})
+            return ask("done", text, speak=_spoken_result(t, p, lang), done=True, extra={"targets": t})
         if no:
             return ask("fix", pick(lang, "Koi baat nahi. Kya galat hai: umar, height, weight, goal, target weight ya activity?",
                                    "No problem. What's wrong: age, height, weight, goal, target weight or activity?"))

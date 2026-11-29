@@ -1,5 +1,6 @@
 // Voice layer: speech in (browser recognition, or Sarvam when its key is set) and speech
 // out (Sarvam TTS when its key is set, else the device's Hindi voice).
+import { getVolume, onVolumeChange } from '../shared/volume';
 import type { Command } from '../events';
 import { toCommand } from './commands';
 import { speakable, type NumberStyle } from './speakable';
@@ -379,7 +380,34 @@ class VoiceImpl implements Voice {
     return out.length ? out : [text];
   }
 
-  private async fetchClip(text: string): Promise<string | null> {
+  // Recent clips by text + voice settings: fixed lines (setup questions) play at once the second time,
+  // and prefetch() can load them before they are needed.
+  private clipCache = new Map<string, Promise<string | null>>();
+
+  private clipKey(text: string) {
+    return `${this.lang}|${this.getSpeaker()}|${this.pace}|${text}`;
+  }
+
+  /** Load the audio for lines we are about to say, so there is no wait when we say them. */
+  prefetch(lines: string[]) {
+    if (!this.sarvam) return;
+    for (const line of lines) for (const c of this.clips(line)) void this.fetchClip(c);
+  }
+
+  private fetchClip(text: string): Promise<string | null> {
+    const key = this.clipKey(text);
+    const hit = this.clipCache.get(key);
+    if (hit) return hit;
+    const job = this.fetchClipNow(text).then((clip) => {
+      if (!clip) this.clipCache.delete(key); // failures are not remembered
+      return clip;
+    });
+    this.clipCache.set(key, job);
+    if (this.clipCache.size > 60) this.clipCache.delete(this.clipCache.keys().next().value as string);
+    return job;
+  }
+
+  private async fetchClipNow(text: string): Promise<string | null> {
     try {
       const r = await fetch('/api/diary/tts', {
         method: 'POST',
@@ -404,6 +432,7 @@ class VoiceImpl implements Voice {
         continue;
       }
       const audio = new Audio(`data:audio/wav;base64,${clip}`);
+      audio.volume = getVolume();
       this.audio = audio;
       begin();
       try { await this.play(audio); } catch { /* skip a clip that will not play */ }
@@ -427,6 +456,7 @@ class VoiceImpl implements Voice {
         u.lang = hindi ? 'hi-IN' : 'en-IN';
         u.voice = attempts[i];
         u.rate = 1.08;
+        u.volume = getVolume();
         let started = false;
         const finish = () => {
           clearTimeout(startTimer);
@@ -466,7 +496,9 @@ class VoiceImpl implements Voice {
 
   async playCue(id: CueId): Promise<void> {
     try {
-      await this.play(new Audio(`/cues/${id}.mp3`));
+      const cue = new Audio(`/cues/${id}.mp3`);
+      cue.volume = getVolume();
+      await this.play(cue);
     } catch {
       const n = /^count_(\d+)$/.exec(id);
       await this.say(n ? n[1] : (this.lang === 'en' ? CUE_TEXT_EN : CUE_TEXT)[id] ?? '');
@@ -475,4 +507,6 @@ class VoiceImpl implements Voice {
 }
 
 export const voice = new VoiceImpl();
+// Turning the volume up or down applies to a reply that is already playing, too.
+onVolumeChange(() => { const a = (voice as unknown as { audio: HTMLAudioElement | null }).audio; if (a) a.volume = getVolume(); });
 export { toCommand };

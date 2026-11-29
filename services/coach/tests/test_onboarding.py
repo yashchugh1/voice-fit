@@ -41,7 +41,7 @@ def test_parse_height_rejects(text):
 
 @pytest.mark.parametrize("text,expected", [
     ("85", 85), ("85 kilo", 85), ("mera weight 72.5 kg hai", 72.5), ("वजन ८० किलो", 80), ("assi kilo", 80),
-    ("176 pounds", 79.8),
+    ("176 pounds", 79.8), ("185 around 82 kilos", 82), ("I was 90, now 82 kg", 82),
 ])
 def test_parse_weight(text, expected):
     assert numparse.parse_weight(text) == expected
@@ -85,7 +85,8 @@ def test_happy_path():
     assert done["profile"] == {"age": 30, "height_cm": 175, "weight_kg": 85, "goal_type": "lose",
                                "goal_weight_kg": 75, "activity": "moderate"}
     assert str(done["targets"]["target_kcal"]) in done["text"]
-    assert "protein" in done["text"] and "deficit" in done["text"]
+    assert "protein" in done["text"] and "22 hafte" in done["text"]
+    assert "deficit" not in done["text"] and "percent" not in done["text"]  # plain words; details are on the plan screen
 
 
 def test_spoken_question_is_shorter_than_screen_question():
@@ -160,3 +161,38 @@ def test_off_topic_answer_repeats_question():
 def test_emergency_during_onboarding():
     r = onboarding.step("weight_kg", "seene mein dard ho raha hai", {"age": 40})
     assert "112" in r["text"] and r["step"] == "weight_kg"
+
+
+
+# ---- smoother voice
+def test_voice_says_only_the_short_question():
+    s = run(["30 saal", "5 foot 9 inch"])
+    assert s[1]["speak"] == "Aapki height?" and "30 saal" in s[1]["text"]  # the acknowledgement is on screen only
+    assert s[2]["speak"] == "Abhi weight kitne kilo hai?"
+
+
+def test_start_lists_the_lines_to_preload():
+    r = onboarding.step("start", "", {}, "en")
+    assert r["speak"] in r["prefetch"] and "And your height?" in r["prefetch"] and len(r["prefetch"]) == 6
+
+
+@pytest.mark.parametrize("sentence,expect", [
+    ("I'm 28, 5 foot 9, 82 kg", {"age": 28, "height_cm": 175, "weight_kg": 82}),
+    ("28 saal, 5 foot 9, 82 kilo, weight loss", {"age": 28, "height_cm": 175, "weight_kg": 82, "goal_type": "lose"}),
+    ("I am 30 years old, 170 cm, 90 kg and I want to get to 75 kg", {"age": 30, "height_cm": 170, "weight_kg": 90, "goal_weight_kg": 75}),
+])
+def test_several_answers_in_one_sentence(sentence, expect):
+    r = onboarding.step("age", sentence, {}, "en")
+    for k, v in expect.items():
+        assert r["profile"][k] == v, (k, r["profile"])
+    assert r["step"] not in expect  # jumped past everything it got
+
+
+def test_lone_weight_at_target_step_is_the_target():
+    r = onboarding.step("goal_weight_kg", "75 kilo", {"age": 30, "height_cm": 175, "weight_kg": 85, "goal_type": "lose"}, "hi")
+    assert r["profile"]["goal_weight_kg"] == 75 and r["profile"]["weight_kg"] == 85
+
+
+def test_everything_at_once_goes_straight_to_confirm():
+    r = onboarding.step("age", "28 years, 5 foot 9, 82 kg, weight loss, target 74 kg, lightly active", {}, "en")
+    assert r["step"] == "confirm" and r["speak"].endswith("Is that right?")

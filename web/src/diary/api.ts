@@ -85,7 +85,7 @@ export const api = {
   addFood: (def: Omit<FoodDef, 'aliases'> & { aliases?: string | string[] }) => post<Food>('/api/diary/foods', def),
   removeFood: (id: string) => fetch(`/api/diary/foods/${encodeURIComponent(id)}`, { method: 'DELETE' }).then((r) => json<{ ok: true }>(r)),
   /** The AI's estimate of one serving of a food that is not in the list. Nothing is saved. */
-  estimateFood: (name: string) => post<FoodEstimate>('/api/diary/foods/estimate', { name }),
+  estimateFood: (name: string, said = '') => post<FoodEstimate>('/api/diary/foods/estimate', { name, said }),
   history: (days = 90) => fetch(`/api/diary/history?days=${days}`).then((r) => json<History>(r)),
   addWeight: (date: string, kg: number) => post<{ weight: { date: string; kg: number } }>('/api/diary/weight', { date, kg }),
   /** Testing: empty one day. */
