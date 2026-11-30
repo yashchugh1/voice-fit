@@ -6,6 +6,7 @@ import { ACTIVITIES, GOALS } from '../shared/profile';
 import { Icon, micLabel, Orb } from '../ui/kit';
 import { go } from '../shell/App';
 import PlanReveal from './PlanReveal';
+import KeyNotice from '../shared/KeyNotice';
 import { splitQuestion } from './onboardingText';
 
 const STEPS = ['age', 'height_cm', 'weight_kg', 'goal_type', 'goal_weight_kg', 'activity', 'confirm'];
@@ -55,6 +56,7 @@ export default function Onboarding() {
             <button className="btn btn-ghost sm" onClick={later}>Later</button>
           </header>
           <div className="onb-body">
+            <KeyNotice />
             <h2 id="onb-lang" className="onb-q">Which language will you speak in?</h2>
             <p className="onb-example">Your coach will listen and reply in this language. You can change it later in Profile.</p>
           </div>
@@ -106,6 +108,7 @@ export default function Onboarding() {
           <button className="btn btn-ghost sm" onClick={later}>Later</button>
         </header>
         <div className="onb-body">
+          <KeyNotice />
           {step === 'age' && !lastAnswer && (
             <div className="onb-welcome">
               <p className="onb-welcome-title">Welcome to Bolo Fit</p>

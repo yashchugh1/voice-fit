@@ -9,6 +9,7 @@ import Profile from '../screens/Profile';
 import ConfirmSheet from '../screens/ConfirmSheet';
 import Onboarding from '../screens/Onboarding';
 import { useDemoProfile } from '../shared/demo';
+import KeyNotice from '../shared/KeyNotice';
 
 // The camera workout pulls in MediaPipe (big): load it only when the Workout tab opens.
 const Workout = lazy(() => import('../screens/WorkoutScreen'));
@@ -76,6 +77,7 @@ function Shell() {
         <p className="nav-foot">English · Hinglish<br />Not medical advice</p>
       </nav>
       <main id="main" className="main" tabIndex={-1}>
+        <KeyNotice className="key-notice-bar" />
         {tab === 'aaj' && <Aaj />}
         {tab === 'coach' && <Coach />}
         {tab === 'foods' && <Foods />}
