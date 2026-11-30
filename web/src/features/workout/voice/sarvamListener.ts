@@ -3,6 +3,7 @@ import { isCoachSpeaking } from './speaker';
 import { stripEcho } from './echo';
 import { FailureCounter } from './failures';
 import type { ListenerStatus } from './listener';
+import { sharedAudioContext } from '../../../voice/audioUnlock';
 
 // Listening through Sarvam (better Hinglish; also works in Safari and Firefox,
 // which lack Chrome's speech recognition). The mic audio stays in the browser
@@ -13,6 +14,7 @@ const PRE_ROLL_MS = 400; // keep audio from just before speech starts, so "agla"
 
 export class SarvamListener {
   private ctx: AudioContext | null = null;
+  private src: MediaStreamAudioSourceNode | null = null;
   private stream: MediaStream | null = null;
   private node: ScriptProcessorNode | null = null;
   private vad = new Vad();
@@ -35,6 +37,10 @@ export class SarvamListener {
     if (this.ctx || this.starting) return;
     this.starting = true;
     this.stopped = false;
+    // The page's shared context, started by a tap (see audioUnlock). Taken before waiting for the mic:
+    // on phones a context made after that wait stays suspended and hears nothing.
+    const ctx = sharedAudioContext();
+    void ctx.resume().catch(() => {});
     const gen = this.gen;
     let stream: MediaStream;
     try {
@@ -53,8 +59,8 @@ export class SarvamListener {
       return;
     }
     this.stream = stream;
-    const ctx = new AudioContext();
     this.ctx = ctx;
+    void ctx.resume().catch(() => {});
     const src = ctx.createMediaStreamSource(this.stream);
     // ScriptProcessor is old but supported everywhere and enough for short phrases.
     const node = ctx.createScriptProcessor(2048, 1, 1);
@@ -81,6 +87,7 @@ export class SarvamListener {
         void this.send(chunks, ctx.sampleRate);
       }
     };
+    this.src = src;
     src.connect(node);
     node.connect(ctx.destination); // needed for onaudioprocess to fire; output is silent
     this.onStatus('listening');
@@ -130,8 +137,9 @@ export class SarvamListener {
     this.node = null;
     this.stream?.getTracks().forEach((t) => t.stop());
     this.stream = null;
-    void this.ctx?.close();
-    this.ctx = null;
+    this.src?.disconnect();
+    this.src = null;
+    this.ctx = null; // the shared context stays open, so the mic can restart without another tap
     this.vad.reset();
     this.preRoll = [];
     this.phrase = [];

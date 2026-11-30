@@ -2,6 +2,7 @@
 // out (Sarvam TTS when its key is set, else the device's Hindi voice).
 import { getVolume, onVolumeChange } from '../shared/volume';
 import { isEcho, LiveMic } from './live';
+import { micBlockedReason } from './audioUnlock';
 import type { Command } from '../events';
 import { toCommand } from './commands';
 import { speakable, type NumberStyle } from './speakable';
@@ -244,6 +245,14 @@ class VoiceImpl implements Voice {
   private async startLive() {
     this.armed = true;
     if (this.live) return; // already open (or opening)
+    const blocked = micBlockedReason();
+    if (blocked) {
+      this.armed = false;
+      this.wantListening = false;
+      this.emit();
+      this.errorCb(blocked);
+      return;
+    }
     const live = new LiveMic({
       coachSpeaking: () => this.speaking,
       onSpeechStart: () => { if (this.armed && this.speaking) this.duck(true); },
@@ -320,6 +329,13 @@ class VoiceImpl implements Voice {
   }
 
   private startRecognition() {
+    const blocked = micBlockedReason();
+    if (blocked) {
+      this.wantListening = false;
+      this.emit();
+      this.errorCb(blocked);
+      return;
+    }
     if (!Recognition) {
       this.wantListening = false;
       this.emit();
@@ -467,7 +483,11 @@ class VoiceImpl implements Voice {
       audio.volume = getVolume() * (this.ducked ? 0.25 : 1);
       this.audio = audio;
       begin();
-      try { await this.play(audio); } catch { /* skip a clip that will not play */ }
+      try { await this.play(audio); } catch (err) {
+        // A phone that blocks sound outside a tap refuses the first clip (NotAllowedError):
+        // let the device voice say it instead of staying silent. Later clips that fail are skipped.
+        if (i === 0 && (err as Error).name === 'NotAllowedError') { this.audio = null; return false; }
+      }
       if (gen !== this.speakGen) return true;
     }
     return true;

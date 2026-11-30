@@ -8,6 +8,8 @@
 // The detector also runs while the coach is talking, with a higher bar (its own voice leaks into
 // the mic a little even with echo cancellation). That is what lets the user talk over the coach.
 
+import { sharedAudioContext } from './audioUnlock';
+
 export interface VadOptions {
   minLevel: number; // RMS a frame needs to count as voice when the coach is quiet
   minLevelWhileSpeaking: number; // same, while the coach is talking (echo leaks in)
@@ -131,8 +133,9 @@ const PRE_ROLL_FRAMES = 16; // ~0.7 s kept from before speech was detected
 /** The open microphone, the rolling buffer and the detector. */
 export class LiveMic {
   private stream: MediaStream | null = null;
-  private ctx: AudioContext | null = null;
   private node: ScriptProcessorNode | null = null;
+  private src: MediaStreamAudioSourceNode | null = null;
+  private mute: GainNode | null = null;
   private ring: Float32Array[] = [];
   private clip: Float32Array[] = [];
   private vad = new Vad();
@@ -144,27 +147,33 @@ export class LiveMic {
   get hearing() { return this.vad.active; }
 
   async start(): Promise<void> {
-    if (this.running) { await this.ctx?.resume(); return; }
+    // The page's shared context, started by the first tap (see audioUnlock). Taken before the await below:
+    // on phones, a context made after waiting for mic permission stays suspended and hears nothing.
+    const ctx = sharedAudioContext();
+    void ctx.resume().catch(() => {});
+    if (this.running) return;
     this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
-    const ctx = new AudioContext();
-    this.ctx = ctx;
-    await ctx.resume(); // needs a user gesture once per page; every entry point here follows a tap
+
+    // Never wait on resume(): without a tap it can stay pending forever. The next tap anywhere starts it.
+    void ctx.resume().catch(() => {});
     const src = ctx.createMediaStreamSource(this.stream);
     const node = ctx.createScriptProcessor(2048, 1, 1);
     const mute = ctx.createGain();
     mute.gain.value = 0; // the node only runs when connected to the output; send it silence
     src.connect(node); node.connect(mute); mute.connect(ctx.destination);
     node.onaudioprocess = (e) => this.frame(new Float32Array(e.inputBuffer.getChannelData(0)), ctx.sampleRate);
-    this.node = node;
+    this.node = node; this.src = src; this.mute = mute;
     this.vad.reset();
   }
 
   stop() {
     if (this.node) this.node.onaudioprocess = null;
     this.node?.disconnect();
+    this.src?.disconnect();
+    this.mute?.disconnect();
     this.stream?.getTracks().forEach((t) => t.stop());
-    void this.ctx?.close().catch(() => {});
-    this.node = null; this.stream = null; this.ctx = null;
+    // The shared context stays open: closing it would need another tap before the mic could work again.
+    this.node = null; this.src = null; this.mute = null; this.stream = null;
     this.ring = []; this.clip = [];
     this.vad.reset();
   }

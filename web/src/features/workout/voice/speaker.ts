@@ -296,12 +296,14 @@ async function playSarvam(text: string, gen: number): Promise<boolean> {
     a.volume = getVolume();
     audio = a;
     recordCoachSpeech(text);
-    await new Promise<void>((resolve) => {
-      a.onended = a.onerror = a.onpause = () => resolve();
-      a.play().catch(() => resolve());
+    // A phone that blocks sound outside a tap refuses play(): report it, so the device voice says the line.
+    const played = await new Promise<boolean>((resolve) => {
+      a.onended = a.onerror = a.onpause = () => resolve(true);
+      a.play().catch((err: Error) => resolve(err?.name !== 'NotAllowedError'));
     });
     URL.revokeObjectURL(url);
     if (audio === a) audio = null;
+    if (!played) return false;
     speakingUntil = performance.now() + 400;
     return true;
   } catch {
