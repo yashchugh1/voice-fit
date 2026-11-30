@@ -6,7 +6,7 @@
 //  5. questions and chat go to the AI coach, which sees the real diary and the user's targets.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api as diaryApi, MEALS, type Diary, type Meal, type FoodEstimate, type History, type Parsed } from '../diary/api';
-import { askAgainText, bodyFatSavedText, confirmSpeech, confirmText, isYes, leftoverWords, YES, estimateOfferText, foodSkippedText, correctionOf, diaryText, langOf, loggedText, NO, PHRASE, plain, remainingText, skippedText, undoneText, DONT_KNOW, ingredientsQuestion, mixedDish, mixedDishIn, type Lang } from '../diary/replies';
+import { askAgainText, bodyFatSavedText, confirmSpeech, confirmText, isYes, leftoverWords, YES, estimateOfferText, foodSkippedText, correctionOf, diaryText, langOf, loggedText, NO, PHRASE, plain, remainingText, skippedText, undoneText, DONT_KNOW, ingredientsQuestion, mixedDish, mixedDishIn, NO_AI_KEY, noKeyDishText, noKeyFoodText, type Lang } from '../diary/replies';
 import { CANCEL, SKIP, gheePhrase, isExerciseWithoutMinutes, isMealOnly, mealIn, mealNotedText, minutesQuestion, getRotiGhee, plan, questionText, readChoice, readMeal, readGhee, retryText, rotiCount, setRotiGhee, stillWaitingText, vagueAmountPhrase, wantsAutoGhee, wantsDefault, type FoodPending as AskPending, type Step } from '../diary/followups';
 import { coachApi, localISO, type CoachMeal } from '../coach/api';
 import { coachProfile, getProfile, goalsFrom, setProfile, useProfile, type Activity, type GoalType, type Targets } from '../shared/profile';
@@ -458,8 +458,9 @@ export function ConversationProvider({ children, fresh = false }: { children: Re
         const said = plain(text);
         if (NO.test(said) && !correctionOf(said) && !DONT_KNOW.test(said)) return await say2((l) => PHRASE.cancel[l], lang);
         const detail = DONT_KNOW.test(said) ? `${dish.name}, a typical one` : `${dish.name} made with: ${text}`;
-        const est = await diaryApi.estimateFood(dish.name, detail).catch(() => null);
-        if (!est) return await say2((l) => PHRASE.error[l], lang);
+        let noKey = false;
+        const est = await diaryApi.estimateFood(dish.name, detail).catch((e: Error) => { noKey = NO_AI_KEY.test(e.message); return null; });
+        if (!est) return await say2((l) => (noKey ? noKeyDishText(dish.name, l) : PHRASE.error[l]), lang, 'diary');
         pendingFoodRef.current = { def: est, text: dish.text };
         return await say2((l) => estimateOfferText(est, l, DONT_KNOW.test(said) ? 'typical' : 'thanks'), lang, 'diary');
       }
@@ -549,6 +550,7 @@ export function ConversationProvider({ children, fresh = false }: { children: Re
           const bad = p.items.filter((i) => !i.foodId || weak(i));
           // A food that is not in the list: let the AI estimate one serving and offer to add it (nothing saved until "yes").
           const unknown = bad.find((i) => !i.foodId);
+          let noKey = false;
           // On the re-run right after "yes" (replay) the food was just saved: never ask or offer again, so no loop.
           if (unknown && !replay) {
             // "Mexican salad khaya": what is in it decides the calories, so ask first.
@@ -559,7 +561,8 @@ export function ConversationProvider({ children, fresh = false }: { children: Re
               pendingDishRef.current = { name: dishName, text };
               return await say2((l) => ingredientsQuestion(dishName, l), lang, 'diary');
             }
-            const est = await diaryApi.estimateFood(unknown.raw, recent ? `${text} (earlier: ${recent})`.slice(0, 400) : text).catch(() => null);
+            const est = await diaryApi.estimateFood(unknown.raw, recent ? `${text} (earlier: ${recent})`.slice(0, 400) : text)
+              .catch((e: Error) => { noKey = NO_AI_KEY.test(e.message); return null; });
             if (est) {
               // "add it to dinner" means nothing without the chat before it, so the re-run after "yes" names the food.
               const rerun = text.toLowerCase().includes(unknown.raw.toLowerCase()) ? text : readMeal(text) ? `add ${est.name} to ${p.meal}` : `add ${est.name}`;
@@ -567,7 +570,7 @@ export function ConversationProvider({ children, fresh = false }: { children: Re
               return await say2((l) => estimateOfferText(est, l), lang, 'diary');
             }
           }
-          if (!resolved.length) return await say2((l) => askAgainText(bad[0], l), lang);
+          if (!resolved.length) return await say2((l) => (noKey && unknown ? noKeyFoodText(unknown.raw, l) : askAgainText(bad[0], l)), lang);
           let next = { ...p, items: resolved };
           // Questions only for a fresh sentence (not the re-run after a food was just saved), and only when worth asking.
           // The re-run after a food was just saved still asks the meal when none was said.

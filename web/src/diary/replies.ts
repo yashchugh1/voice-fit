@@ -76,6 +76,25 @@ export function askAgainText(i: ParsedItem, lang: Lang): string {
   return t3(lang, `Did you mean ${name(a)}? Please say the full name again.`, `Kya aap ${name(a)} keh rahe hain? Dobara poora naam bolein.`, `क्या आप ${name(a)} कह रहे हैं? पूरा नाम दोबारा बोलिए।`);
 }
 
+/** A food that is not in the list, and no AI key to estimate it: say why, and where to add it by hand. */
+export function noKeyFoodText(raw: string, lang: Lang): string {
+  return t3(lang,
+    `"${raw}" isn't in my food list, and the AI key is not set, so I can't estimate it. You can add it on the Foods tab.`,
+    `"${raw}" mere food list mein nahi hai, aur AI key set nahi hai, isliye andaza nahi laga sakti. Foods tab mein khud add kar sakte hain.`,
+    `"${raw}" मेरी फ़ूड लिस्ट में नहीं है, और AI key सेट नहीं है, इसलिए अंदाज़ा नहीं लगा सकती। Foods टैब में ख़ुद ऐड कर सकते हैं।`);
+}
+
+/** A mixed dish needs the AI to add up its parts; without a key, ask for the parts as separate foods. */
+export function noKeyDishText(name: string, lang: Lang): string {
+  return t3(lang,
+    `The AI key is not set, so I can't work out a whole ${name}. Tell me its parts as foods instead, like "1 bowl paneer and 1 spoon olive oil", and I'll add those.`,
+    `AI key set nahi hai, isliye poore ${name} ka andaza nahi laga sakti. Iske hisse alag se boliye, jaise "1 katori paneer aur 1 chammach olive oil", main woh add kar dungi.`,
+    `AI key सेट नहीं है, इसलिए पूरे ${name} का अंदाज़ा नहीं लगा सकती। इसके हिस्से अलग से बोलिए, जैसे "1 कटोरी पनीर और 1 चम्मच ऑलिव ऑयल", मैं वो ऐड कर दूँगी।`);
+}
+
+/** The server's answer when an AI step was asked for but no key is configured. */
+export const NO_AI_KEY = /no AI key|key not set/i;
+
 /** Foods that were not understood, said before the confirmation for the ones that were. */
 export function skippedText(bad: ParsedItem[], lang: Lang): string {
   const names = bad.map((b) => `"${b.raw}"`).join(', ');
